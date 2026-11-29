@@ -5,6 +5,7 @@ import { buildTourMapData, MissingCoordsError } from '@/lib/tour-map/build-data'
 import { haversineMiles } from '@/lib/tour-map/distance'
 import { groupRuns } from '@/lib/tour-map/group-runs'
 import { computeYearStats, showsForYear } from '@/lib/tour-map/year-stats'
+import { buildLegs, coreIndices, planShots, type Leg } from '@/lib/tour-map/legs'
 import overrides from '@/lib/tour-map/venue-overrides.json'
 import aliases from '@/lib/tour-map/venue-aliases.json'
 import type { RawSetlist, TourShow, TourVenue, VenueAlias, VenueOverride } from '@/lib/tour-map/types'
@@ -135,5 +136,66 @@ describe('tour map data against the setlist cache', () => {
     const sf1966 = showsForYear(data.shows, 1966).map(s => byId.get(s.venueId)!).filter(v => v.city === 'San Francisco')
     const points = new Set(sf1966.map(v => `${v.lat},${v.lng}`))
     expect(points.size).toBeGreaterThan(5)
+  })
+
+  const legsFor = (year: number) => {
+    const stops = groupRuns(showsForYear(data.shows, year))
+    return { stops, legs: buildLegs(stops, byId) }
+  }
+
+  it('splits 1972 into home, Europe and home again', () => {
+    const { legs } = legsFor(1972)
+    expect(legs.map(l => l.region)).toEqual(['home', 'europe', 'home'])
+    expect(legs[1].label).toBe('Europe · Apr–May')
+  })
+
+  it('names single-country and far-flung legs', () => {
+    expect(legsFor(1978).legs.find(l => l.region === 'egypt')?.label).toBe('Egypt · Sep')
+    const legs1970 = legsFor(1970).legs.filter(l => l.region !== 'home').map(l => l.label)
+    expect(legs1970).toEqual(expect.arrayContaining(['Hawaii · Jan', 'UK · May']))
+  })
+
+  it('frames 1966 on the Bay Area, dropping the trips away from it', () => {
+    const { stops, legs } = legsFor(1966)
+    const home = stops.map((_, i) => i).filter(i => legs.find(l => i >= l.from && i <= l.to)?.region === 'home')
+    const pts = home.map(i => { const v = byId.get(stops[i].venueId)!; return [v.lng, v.lat] as [number, number] })
+    const kept = coreIndices(pts, home.map(i => stops[i].dates.length)).map(k => pts[k])
+    const lngs = kept.map(p => p[0])
+    const lats = kept.map(p => p[1])
+    expect(Math.max(...lngs) - Math.min(...lngs)).toBeLessThan(1.5)
+    expect(Math.max(...lats) - Math.min(...lats)).toBeLessThan(1.5)
+    expect(kept.length).toBeLessThan(pts.length)
+  })
+})
+
+describe('coreIndices', () => {
+  it('keeps everything when one point would drop below the share', () => {
+    expect(coreIndices([[0, 0], [100, 0]], [1, 1])).toEqual([0, 1])
+  })
+
+  it('drops a far outlier that carries little weight', () => {
+    const pts: [number, number][] = [[0, 0], [1, 0], [0, 1], [50, 50]]
+    expect(coreIndices(pts, [5, 5, 5, 1])).toEqual([0, 1, 2])
+  })
+})
+
+describe('planShots', () => {
+  const leg = (region: Leg['region'], from: number, to: number): Leg => ({ region, from, to, label: '' })
+
+  it('gives away legs their own shot and widens for home stops outside the core', () => {
+    const legs = [leg('home', 0, 3), leg('europe', 4, 6), leg('home', 7, 7)]
+    const inCore = (i: number) => i !== 2
+    expect(planShots(legs, inCore)).toEqual([
+      { key: 'home', from: 0, to: 1 },
+      { key: 'wide', from: 2, to: 2 },
+      { key: 'home', from: 3, to: 3 },
+      { key: 'leg:1', from: 4, to: 6 },
+      { key: 'home', from: 7, to: 7 },
+    ])
+  })
+
+  it('folds a brief return to the core between two wide stretches into one wide shot', () => {
+    const inCore = (i: number) => i === 2
+    expect(planShots([leg('home', 0, 4)], inCore)).toEqual([{ key: 'wide', from: 0, to: 4 }])
   })
 })

@@ -7,6 +7,8 @@ import { cameraPose, meanAngle, type Frame } from '@/lib/tour-map/framing'
 
 export interface CameraRigHandle {
   flyTo: (frame: Frame) => Promise<void>
+  /** Jumps to the frame, but only until the user has moved the map or a flight has run. */
+  reframe: (frame: Frame) => void
 }
 
 const { ACTION } = CameraControlsImpl
@@ -14,6 +16,9 @@ const SETTLE_SMOOTH = 0.25
 const FLIGHT_SMOOTH = 0.7
 const HANDOFF = 0.8
 const HANDOFF_MAX_MS = 1100
+// flyTo resolves once the camera is this close to its goal; the last few percent settle on their own.
+const LANDED = 0.05
+const LAND_MAX_MS = 1800
 const scratch = new THREE.Vector3()
 
 function until(c: CameraControlsImpl, done: () => boolean, maxMs: number) {
@@ -24,19 +29,21 @@ function until(c: CameraControlsImpl, done: () => boolean, maxMs: number) {
       resolve()
     }
     const check = () => { if (done()) finish() }
+    if (done()) return resolve()
     const timer = setTimeout(finish, maxMs)
     c.addEventListener('update', check)
   })
 }
 
-export function CameraRig({ initial, reducedMotion, bounds, ref }: {
-  initial: Frame
+export function CameraRig({ reducedMotion, bounds, onReady, ref }: {
   reducedMotion: boolean
   bounds: THREE.Box3
+  onReady: () => void
   ref?: React.Ref<CameraRigHandle>
 }) {
   const controls = useRef<CameraControlsImpl>(null)
   const touched = useRef(false)
+  const flight = useRef(0)
 
   useEffect(() => {
     const c = controls.current
@@ -55,20 +62,21 @@ export function CameraRig({ initial, reducedMotion, bounds, ref }: {
     c.setBoundary(bounds)
     const onStart = () => { touched.current = true }
     c.addEventListener('controlstart', onStart)
+    onReady()
     return () => c.removeEventListener('controlstart', onStart)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Re-frame when the container's size settles, until the user has moved the map themselves.
-  useEffect(() => {
-    if (!touched.current) controls.current?.setLookAt(...cameraPose(initial), false)
-  }, [initial])
-
   useImperativeHandle(ref, () => ({
+    reframe(frame) {
+      if (!touched.current) void controls.current?.setLookAt(...cameraPose(frame), false)
+    },
     async flyTo(frame) {
       const c = controls.current
       if (!c) return
       touched.current = true
+      // A newer flight takes over; this one stops issuing camera moves.
+      const id = ++flight.current
       if (reducedMotion) {
         await c.setLookAt(...cameraPose(frame), false)
         return
@@ -91,9 +99,14 @@ export function CameraRig({ initial, reducedMotion, bounds, ref }: {
           const climbed = (c.distance - startDistance) / (mid.distance - startDistance || 1)
           return moved > HANDOFF && climbed > HANDOFF
         }, HANDOFF_MAX_MS)
+        if (id !== flight.current) return
       }
-      await c.setLookAt(...cameraPose(frame), true)
-      c.smoothTime = SETTLE_SMOOTH
+      void c.setLookAt(...cameraPose(frame), true)
+      await until(c, () => {
+        const t = c.getTarget(scratch)
+        return Math.hypot(t.x - frame.cx, t.z - frame.cz) < frame.distance * LANDED && Math.abs(c.distance - frame.distance) < frame.distance * LANDED
+      }, LAND_MAX_MS)
+      if (id === flight.current) c.smoothTime = SETTLE_SMOOTH
     },
   }), [reducedMotion])
 

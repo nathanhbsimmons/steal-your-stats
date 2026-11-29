@@ -60,7 +60,8 @@
 - After checkpoint: compact header, shorter USA→Europe flight, detailed coastlines (lazy `/tour-map/geo/[projection]/detail`), city/venue labels when zoomed in
 - Mobile: design and build a phone view later, but add no tab or entry point in `MobileShell` until the user picks where it lives
 - Milestone 3 (done): show-by-show playback with fading trail, rolls into next year, speed 1×/2×/4×, step, run pulses, caption, first–last stat
-- Next: milestone 4 — per-year framing, away-leg chips, camera flights during playback
+- Milestone 4 (done): per-year framing on the core 85% of home shows (1966 frames the Bay), away-leg chips, playback camera follows legs with the clock held during flights; header trimmed to shows + miles
+- Next: milestone 5 — hover/tap popovers linking to show pages
 
 ## Backlog
 

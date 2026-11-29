@@ -7,9 +7,10 @@ import type { TourGeo, TourGeoDetail } from '@/lib/tour-map/geo'
 import type { TourShow, TourVenue } from '@/lib/tour-map/types'
 import { groupRuns } from '@/lib/tour-map/group-runs'
 import { buildArcs, toWorld } from '@/lib/tour-map/arcs'
+import { buildLegs, coreIndices, planShots, regionOf, type Region, type ShotKey } from '@/lib/tour-map/legs'
 import type { Timeline } from '@/lib/tour-map/playback'
 import { buildLabels } from '@/lib/tour-map/labels'
-import { CAMERA_FOV, frameFor, meanAngle, type Frame } from '@/lib/tour-map/framing'
+import { CAMERA_FOV, frameNorthUp, type Frame } from '@/lib/tour-map/framing'
 import { Land } from './land'
 import { VenueDots } from './venue-dots'
 import { Arcs } from './arcs'
@@ -21,7 +22,9 @@ import { usePrefersReducedMotion } from './use-reduced-motion'
 // Labels appear once the camera is this much closer than the whole-US view.
 const LABEL_ZOOM = 0.5
 
-const EUROPE = new Set(['GB', 'DE', 'FR', 'NL', 'DK', 'SE', 'ES', 'LU'])
+// Closest the automatic framing gets: a lone stop still shows its surroundings.
+const MIN_HOME_DISTANCE = 30
+const MIN_AWAY_DISTANCE = 90
 
 type Status = 'loading' | 'error' | 'no-webgl' | 'ready'
 
@@ -41,12 +44,15 @@ export interface PlaybackView {
   stop: number | null
   caption: React.ReactNode
   onWholeYear: () => void
+  /** Held above zero while a camera flight runs, so the playback clock waits for it. */
+  hold: React.RefObject<number>
 }
 
 export default function TourMap3D({ venues, yearShows, playback }: { venues: TourVenue[]; yearShows: TourShow[]; playback: PlaybackView }) {
   const [geo, setGeo] = useState<TourGeo | null>(null)
   const [status, setStatus] = useState<Status>('loading')
   const rig = useRef<CameraRigHandle>(null)
+  const [rigReady, setRigReady] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const [aspect, setAspect] = useState(1.6)
   const reducedMotion = usePrefersReducedMotion()
@@ -107,24 +113,74 @@ export default function TourMap3D({ venues, yearShows, playback }: { venues: Tou
     [geo, counts, venuesById],
   )
 
-  const frames = useMemo(() => {
+  // Whole-of-North-America view: sets the zoom level where labels appear.
+  const overview = useMemo(() => {
     if (!geo) return null
-    const region = (pred: (v: TourVenue) => boolean): Frame => {
-      const vs = venues.filter(v => pred(v) && geo.venues[v.id])
-      // Rotating the frame changes which way is "wide"; frame in the rotated space.
-      const azimuth = meanAngle(vs.map(v => geo.north[v.id] ?? 0))
-      const cos = Math.cos(-azimuth), sin = Math.sin(-azimuth)
-      const pts = vs.map(v => toWorld(geo.venues[v.id], geo.width, geo.height))
-      const rotated = pts.map(([x, z]) => [x * cos - z * sin, x * sin + z * cos] as [number, number])
-      const f = frameFor(rotated, aspect)!
-      const c2 = Math.cos(azimuth), s2 = Math.sin(azimuth)
-      return { cx: f.cx * c2 - f.cz * s2, cz: f.cx * s2 + f.cz * c2, distance: f.distance, azimuth }
-    }
-    return {
-      us: region(v => v.countryCode === 'US' && v.lng > -130 && v.lat < 50),
-      europe: region(v => EUROPE.has(v.countryCode)),
-    }
+    const home = venues.filter(v => regionOf(v) === 'home' && geo.venues[v.id])
+    return frameNorthUp(home.map(v => toWorld(geo.venues[v.id], geo.width, geo.height)), home.map(v => geo.north[v.id] ?? 0), aspect)
   }, [geo, venues, aspect])
+
+  const legs = useMemo(() => buildLegs(stops, venuesById), [stops, venuesById])
+  const yearView = useMemo(() => {
+    if (!geo || !arcs || !overview) return null
+    const regionAt: Region[] = []
+    legs.forEach(l => { for (let i = l.from; i <= l.to; i++) regionAt[i] = l.region })
+    const placed = stops.map((_, i) => i).filter(i => arcs.anchors[i])
+    const frameOf = (idx: number[], minDistance: number) =>
+      frameNorthUp(idx.map(i => arcs.anchors[i]!), idx.map(i => geo.north[stops[i].venueId] ?? 0), aspect, minDistance)
+
+    const homeIdx = placed.filter(i => regionAt[i] === 'home')
+    const core = coreIndices(homeIdx.map(i => arcs.anchors[i]!), homeIdx.map(i => stops[i].dates.length)).map(k => homeIdx[k])
+    const home = frameOf(core, MIN_HOME_DISTANCE) ?? overview
+    const wide = frameOf(homeIdx, MIN_HOME_DISTANCE) ?? home
+    const legFrames = legs.map(l => (l.region === 'home' ? null : frameOf(placed.filter(i => i >= l.from && i <= l.to), MIN_AWAY_DISTANCE)))
+
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity
+    for (const i of core) {
+      const [x, z] = arcs.anchors[i]!
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z)
+    }
+    const inCore = (i: number) => {
+      const p = arcs.anchors[i]
+      return !!p && p[0] >= minX && p[0] <= maxX && p[1] >= minZ && p[1] <= maxZ
+    }
+    const frameForShot = (key: ShotKey): Frame =>
+      key === 'home' ? home : key === 'wide' ? wide : (legFrames[Number(key.slice(4))] ?? home)
+    return { home, legFrames, shots: planShots(legs, inCore), frameForShot }
+  }, [geo, arcs, overview, legs, stops, aspect])
+
+  const yearKey = yearShows[0]?.date.slice(0, 4) ?? ''
+  const lastYear = useRef<string | null>(null)
+  // Static view: frame each year's home region. Snaps on load and resize, flies when the year changes.
+  useEffect(() => {
+    const r = rig.current
+    if (!rigReady || !r || !yearView || playback.playing) return
+    const changed = lastYear.current !== null && lastYear.current !== yearKey
+    lastYear.current = yearKey
+    if (changed) void r.flyTo(yearView.home)
+    else r.reframe(yearView.home)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- playback.playing only gates; it must not re-run this
+  }, [rigReady, yearView, yearKey])
+
+  // Playback: when the next stop needs a different shot, fly there while the clock holds.
+  const shotKey = useRef<string | null>(null)
+  const { stop, hold } = playback
+  useEffect(() => {
+    const r = rig.current
+    if (!r || !yearView) return
+    if (stop === null) {
+      if (shotKey.current !== null) void r.flyTo(yearView.home)
+      shotKey.current = null
+      return
+    }
+    const shot = yearView.shots.find(s => stop >= s.from && stop <= s.to)
+    if (!shot) return
+    const key = `${yearKey}:${shot.key}`
+    if (key === shotKey.current) return
+    shotKey.current = key
+    hold.current += 1
+    void r.flyTo(yearView.frameForShot(shot.key)).finally(() => { hold.current -= 1 })
+  }, [stop, yearView, yearKey, hold])
 
   const bounds = useMemo(() => {
     const w = geo?.width ?? 1000
@@ -134,7 +190,7 @@ export default function TourMap3D({ venues, yearShows, playback }: { venues: Tou
 
   if (status === 'no-webgl') return <p className="tour-map-note">This browser can’t show the 3D map. The table below has every show.</p>
   if (status === 'error') return <p className="tour-map-note">The map didn’t load. The table below has every show.</p>
-  if (status === 'loading' || !geo || !frames || !arcs) return <p className="tour-map-note" aria-live="polite">Loading map…</p>
+  if (status === 'loading' || !geo || !overview || !yearView || !arcs) return <p className="tour-map-note" aria-live="polite">Loading map…</p>
 
   return (
     <div ref={box} style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -146,8 +202,8 @@ export default function TourMap3D({ venues, yearShows, playback }: { venues: Tou
         <Arcs arcs={arcs} timeline={playback.timeline} playhead={playback.playhead} />
         <Playhead stops={stops} arcs={arcs} timeline={playback.timeline} playhead={playback.playhead} reducedMotion={reducedMotion} />
         <Ticker active={playback.playing} nudge={playback.stop} />
-        <LabelDriver labels={labels} nodes={labelNodes} layer={labelLayer} avoid={avoid} maxDistance={frames.us.distance * LABEL_ZOOM} />
-        <CameraRig ref={rig} initial={frames.us} reducedMotion={reducedMotion} bounds={bounds} />
+        <LabelDriver labels={labels} nodes={labelNodes} layer={labelLayer} avoid={avoid} maxDistance={overview.distance * LABEL_ZOOM} />
+        <CameraRig ref={rig} reducedMotion={reducedMotion} bounds={bounds} onReady={() => setRigReady(true)} />
       </Canvas>
       <div ref={labelLayer} className="tour-labels" data-show="false" aria-hidden="true">
         {labels.map(l => (
@@ -163,9 +219,13 @@ export default function TourMap3D({ venues, yearShows, playback }: { venues: Tou
           </span>
         ))}
       </div>
-      <div ref={overlay} style={{ position: 'absolute', top: 8, right: 8, display: 'flex', gap: 6 }}>
-        <button type="button" className="btn" onClick={() => rig.current?.flyTo(frames.us)}>USA</button>
-        <button type="button" className="btn" onClick={() => rig.current?.flyTo(frames.europe)}>Europe</button>
+      <div ref={overlay} className="tour-chips" role="group" aria-label="Camera">
+        <button type="button" className="tour-btn" onClick={() => rig.current?.flyTo(yearView.home)}>Fit year</button>
+        {legs.map((leg, i) => leg.region !== 'home' && yearView.legFrames[i] && (
+          <button key={`${leg.from}-${leg.region}`} type="button" className="tour-btn" onClick={() => rig.current?.flyTo(yearView.legFrames[i]!)}>
+            {leg.label}
+          </button>
+        ))}
       </div>
       {playback.caption && (
         <div className="tour-caption" ref={captionBox}>

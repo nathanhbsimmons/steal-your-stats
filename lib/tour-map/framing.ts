@@ -11,7 +11,7 @@ const PADDING = 1.25
 const MIN_DISTANCE = 12
 
 /** Camera distance that fits the points' bounding box in view for a given aspect ratio. */
-export function frameFor(points: Array<[number, number]>, aspect: number, fovDeg = CAMERA_FOV): Frame | null {
+export function frameFor(points: Array<[number, number]>, aspect: number, fovDeg = CAMERA_FOV, minDistance = MIN_DISTANCE): Frame | null {
   if (!points.length) return null
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity
   for (const [x, z] of points) {
@@ -27,7 +27,7 @@ export function frameFor(points: Array<[number, number]>, aspect: number, fovDeg
   return {
     cx: (minX + maxX) / 2,
     cz: (minZ + maxZ) / 2,
-    distance: Math.max(MIN_DISTANCE, Math.max(needV, needH) * PADDING),
+    distance: Math.max(minDistance, Math.max(needV, needH) * PADDING),
   }
 }
 
@@ -43,4 +43,18 @@ export function meanAngle(angles: number[]): number {
   const s = angles.reduce((n, a) => n + Math.sin(a), 0)
   const c = angles.reduce((n, a) => n + Math.cos(a), 0)
   return Math.atan2(s, c)
+}
+
+/**
+ * Frames points with the camera turned so the region's own north reads as up. The conic projection
+ * tilts regions far from its centre (Europe by ~45°), so the box is fitted in the rotated space.
+ */
+export function frameNorthUp(points: Array<[number, number]>, norths: number[], aspect: number, minDistance = MIN_DISTANCE): Frame | null {
+  if (!points.length) return null
+  const azimuth = meanAngle(norths)
+  const cos = Math.cos(-azimuth), sin = Math.sin(-azimuth)
+  const rotated = points.map(([x, z]) => [x * cos - z * sin, x * sin + z * cos] as [number, number])
+  const f = frameFor(rotated, aspect, CAMERA_FOV, minDistance)!
+  const c2 = Math.cos(azimuth), s2 = Math.sin(azimuth)
+  return { cx: f.cx * c2 - f.cz * s2, cz: f.cx * s2 + f.cz * c2, distance: f.distance, azimuth }
 }

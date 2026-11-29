@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import Link from 'next/link'
 import { FIRST_YEAR, LAST_YEAR } from '@/lib/tour-map/build-data'
 import { computeYearStats, showsForYear } from '@/lib/tour-map/year-stats'
 import { groupRuns } from '@/lib/tour-map/group-runs'
@@ -28,12 +27,12 @@ export function TourMapClient({ data }: { data: TourMapData }) {
   const venuesById = useMemo(() => new Map(data.venues.map(v => [v.id, v])), [data.venues])
   const yearShows = useMemo(() => showsForYear(data.shows, year), [data.shows, year])
   const stats = useMemo(() => computeYearStats(year, yearShows, venuesById), [year, yearShows, venuesById])
-  const topVenue = stats.mostPlayed ? venuesById.get(stats.mostPlayed.venueId) : undefined
   const reducedMotion = usePrefersReducedMotion()
 
   const stops = useMemo(() => groupRuns(yearShows), [yearShows])
   const timeline = useMemo(() => buildTimeline(stops, venuesById, reducedMotion), [stops, venuesById, reducedMotion])
   const playhead = useRef<number | null>(null)
+  const hold = useRef(0)
   const [stop, setStop] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1)
@@ -49,8 +48,14 @@ export function TourMapClient({ data }: { data: TourMapData }) {
     let raf = 0
     let last = performance.now()
     const tick = (now: number) => {
-      const t = (playhead.current ?? 0) + (now - last) * speed
+      const elapsed = now - last
       last = now
+      // A camera flight is under way: keep the playhead still until it lands.
+      if (hold.current > 0) {
+        raf = requestAnimationFrame(tick)
+        return
+      }
+      const t = (playhead.current ?? 0) + elapsed * speed
       if (t >= timeline.total) {
         if (year < LAST_YEAR) {
           playhead.current = 0
@@ -123,27 +128,27 @@ export function TourMapClient({ data }: { data: TourMapData }) {
         <dl className="tour-stats" aria-live="polite">
           <div><dt>Shows</dt><dd>{stats.shows}</dd></div>
           <div><dt>Miles (approx.)</dt><dd>{stats.miles.toLocaleString()}</dd></div>
-          <div>
-            <dt>First – last</dt>
-            <dd>
-              {stats.first && stats.last ? (
-                <>
-                  <Link href={`/show/${stats.first.date}`}>{shortDate(stats.first.date)}</Link>
-                  {' – '}
-                  <Link href={`/show/${stats.last.date}`}>{shortDate(stats.last.date)}</Link>
-                </>
-              ) : '—'}
-            </dd>
-          </div>
-          <div className="top">
-            <dt>Most played{stats.mostPlayed ? ` · ${stats.mostPlayed.count} shows` : ''}</dt>
-            <dd title={topVenue?.name}>{topVenue?.name ?? '—'}</dd>
-          </div>
         </dl>
         <div className="tour-year">
+          <div className="tour-year-slider">
+            <label htmlFor="tour-year">Year</label>
+            <input
+              id="tour-year"
+              type="range"
+              min={FIRST_YEAR}
+              max={LAST_YEAR}
+              step={1}
+              value={year}
+              onChange={e => onYearInput(Number(e.target.value))}
+              aria-valuetext={`${year}, ${stats.shows} shows`}
+            />
+          </div>
           <div className="tour-play" role="group" aria-label="Playback">
             <button type="button" className="tour-btn" onClick={() => step(-1)} aria-label="Previous stop" disabled={!stops.length}>‹</button>
-            <button type="button" className="tour-btn main" onClick={togglePlay}
+            <button
+              type="button"
+              className="tour-btn main"
+              onClick={togglePlay}
               aria-label={playing ? 'Pause tour' : `${stop === null ? 'Play' : 'Resume'} ${year} tour`}
               disabled={!stops.length}
             >
@@ -159,17 +164,6 @@ export function TourMapClient({ data }: { data: TourMapData }) {
               {speed}×
             </button>
           </div>
-          <label htmlFor="tour-year">Year</label>
-          <input
-            id="tour-year"
-            type="range"
-            min={FIRST_YEAR}
-            max={LAST_YEAR}
-            step={1}
-            value={year}
-            onChange={e => onYearInput(Number(e.target.value))}
-            aria-valuetext={`${year}, ${stats.shows} shows`}
-          />
         </div>
       </div>
 
@@ -181,7 +175,7 @@ export function TourMapClient({ data }: { data: TourMapData }) {
         <TourMap3D
           venues={data.venues}
           yearShows={yearShows}
-          playback={{ timeline, playhead, playing, stop, caption, onWholeYear: showWholeYear }}
+          playback={{ timeline, playhead, playing, stop, caption, onWholeYear: showWholeYear, hold }}
         />
       </div>
 
