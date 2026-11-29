@@ -10,7 +10,7 @@ import { VaultPlayer } from './vault-player'
 import { MobileShell } from '@/components/mobile/mobile-shell'
 
 const WIDE_ROUTES = new Set([
-  '/search', '/songs', '/stats', '/venues', '/eras', '/artists', '/recent', '/export', '/shows', '/support',
+  '/search', '/songs', '/stats', '/venues', '/eras', '/artists', '/recent', '/export', '/shows', '/support', '/tour-map',
 ])
 
 function isWideRoute(pathname: string): boolean {

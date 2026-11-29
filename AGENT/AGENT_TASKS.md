@@ -51,6 +51,13 @@
 - **Guardrails (this task):** `eslint-plugin-jsx-a11y` (`recommended` + 6 rules ratcheted to `error`) wired into `eslint.config.mjs` via the existing `FlatCompat` pattern, with a scoped override for verified-unmounted legacy files (`components/glass/*`, `components/ui/audio-player-dock.tsx`, `components/ui/queue.tsx`, `components/ui/versions-table.tsx`); remaining live-code stragglers fixed (home page track rows, show detail track rows, member bar chart, mobile position search, stats combobox option, styleguide demo links, song versions table header)
 - **Added:** `tests/e2e/a11y-keyboard.spec.ts` — keyboard smoke suite covering seek bar/volume slider arrow-key scrubbing, queue toggle focus management, queue row selection and remove-button labeling, keyboard show-row navigation on `/shows/[year]`, and a chapter-nav `<Link>` regression guard
 
+## In Progress
+
+### Task — Tour Map (`feat/tour-map`)
+- 3D tour map at `/tour-map`: arcs show→show, year slider 1965–1995, camera flights for overseas legs
+- Milestone 1 (done): data layer `lib/tour-map/`, Bay Area venue overrides + review CSV (`node scripts/audit-tour-map.mjs`), table view
+- Next: milestone 2 — r3f map, dots, arcs, controls, interaction checkpoint
+
 ## Backlog
 
 ### Task 11 — Track Metadata Enrichment
