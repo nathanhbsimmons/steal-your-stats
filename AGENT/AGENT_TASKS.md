@@ -61,7 +61,8 @@
 - Mobile: design and build a phone view later, but add no tab or entry point in `MobileShell` until the user picks where it lives
 - Milestone 3 (done): show-by-show playback with fading trail, rolls into next year, speed 1×/2×/4×, step, run pulses, caption, first–last stat
 - Milestone 4 (done): per-year framing on the core 85% of home shows (1966 frames the Bay), away-leg chips, playback camera follows legs with the clock held during flights; header trimmed to shows + miles
-- Next: milestone 5 — hover/tap popovers linking to show pages
+- Milestone 5 (done): hover tooltip, click/tap popover per map spot (all venues there, year's shows linking to /show/[date], city-level venues flagged), screen-space picking with bigger touch radius, Esc/close/empty-click dismiss
+- Next: milestone 6 — reduced motion everywhere, keyboard (Space to play), aria-live, Playwright specs
 
 ## Backlog
 

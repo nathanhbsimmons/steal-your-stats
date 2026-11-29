@@ -64,3 +64,63 @@ export function LabelDriver({ labels, nodes, layer, avoid, maxDistance }: {
 
   return null
 }
+
+export interface ScreenProbe {
+  /** Screen position (CSS px, relative to the canvas) of a map point, or null if it is behind the camera. */
+  project: (x: number, z: number) => { x: number; y: number } | null
+}
+
+/** Exposes the live camera to DOM event handlers outside the Canvas. */
+export function ProbeDriver({ probe }: { probe: React.RefObject<ScreenProbe | null> }) {
+  const camera = useThree(s => s.camera)
+  const size = useThree(s => s.size)
+  const v = useMemo(() => new THREE.Vector3(), [])
+  useEffect(() => {
+    probe.current = {
+      project(x, z) {
+        v.set(x, 0, z).project(camera)
+        if (v.z > 1) return null
+        return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height }
+      },
+    }
+  }, [camera, size, v, probe])
+  return null
+}
+
+export interface Anchored {
+  el: React.RefObject<HTMLElement | null>
+  point: [number, number] | null
+}
+
+const GAP_ABOVE = 12
+const EDGE = 8
+
+/** Keeps DOM overlays (popover, tooltip) above their map point as the camera moves; flips below near the top edge. */
+export function AnchorDriver({ items }: { items: Anchored[] }) {
+  const invalidate = useThree(s => s.invalidate)
+  const v = useMemo(() => new THREE.Vector3(), [])
+  useEffect(() => { invalidate() }, [items, invalidate])
+
+  useFrame(({ camera, size }) => {
+    for (const { el, point } of items) {
+      const node = el.current
+      if (!node) continue
+      if (!point) {
+        node.style.visibility = 'hidden'
+        continue
+      }
+      v.set(point[0], 0, point[1]).project(camera)
+      const sx = ((v.x + 1) / 2) * size.width
+      const sy = ((1 - v.y) / 2) * size.height
+      const w = node.offsetWidth
+      const h = node.offsetHeight
+      const off = v.z > 1 || sx < 0 || sx > size.width || sy < 0 || sy > size.height
+      const x = Math.min(size.width - w - EDGE, Math.max(EDGE, sx - w / 2))
+      const above = sy - GAP_ABOVE - h
+      const y = above >= EDGE ? above : Math.min(size.height - h - EDGE, sy + GAP_ABOVE)
+      node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+      node.style.visibility = off ? 'hidden' : 'visible'
+    }
+  })
+  return null
+}

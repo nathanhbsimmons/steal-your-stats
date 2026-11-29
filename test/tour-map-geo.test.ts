@@ -6,7 +6,7 @@ import { buildTourMapData } from '@/lib/tour-map/build-data'
 import { buildArcs, buildArcSegments, polylinesToSegments } from '@/lib/tour-map/arcs'
 import { buildTimeline, locate, trailStrength } from '@/lib/tour-map/playback'
 import { frameFor } from '@/lib/tour-map/framing'
-import { buildLabels, placeLabels } from '@/lib/tour-map/labels'
+import { buildLabels, pickNearest, placeLabels } from '@/lib/tour-map/labels'
 import { buildTourGeo, buildTourGeoDetail, clipToMask, MAP_HEIGHT, MAP_WIDTH, PROJECTIONS, venueMask } from '@/lib/tour-map/geo'
 import overrides from '@/lib/tour-map/venue-overrides.json'
 import aliases from '@/lib/tour-map/venue-aliases.json'
@@ -129,6 +129,11 @@ describe('buildLabels', () => {
     expect(labels.map(l => [l.text, l.weight])).toEqual([['Hartford', 4], ['Winterland', 2], ['Fillmore West', 1]])
   })
 
+  it('keeps every venue drawn at a shared city point for the popover', () => {
+    const labels = buildLabels(new Map([['c', 3], ['d', 1]]), byId, positions, 100, 100)
+    expect(labels[0].venueIds.sort()).toEqual(['c', 'd'])
+  })
+
   it('skips venues with no shows this year', () => {
     expect(buildLabels(new Map([['a', 0]]), byId, positions, 100, 100)).toEqual([])
   })
@@ -199,5 +204,16 @@ describe('playback timeline', () => {
     expect(trailStrength(5)).toBe(1)
     expect(trailStrength(8)).toBeLessThan(1)
     expect(trailStrength(100)).toBeCloseTo(0.12)
+  })
+})
+
+describe('pickNearest', () => {
+  it('returns nothing outside the radius', () => {
+    expect(pickNearest([{ x: 100, y: 100 }], 0, 0, 10)).toEqual([])
+  })
+
+  it('picks the nearest point and anything stacked on the same spot, nearest first', () => {
+    const pts = [{ x: 20, y: 0 }, { x: 3, y: 0 }, null, { x: 5, y: 1 }]
+    expect(pickNearest(pts, 0, 0, 22)).toEqual([1, 3])
   })
 })

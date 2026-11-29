@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { FIRST_YEAR, LAST_YEAR } from '@/lib/tour-map/build-data'
-import { computeYearStats, showsForYear } from '@/lib/tour-map/year-stats'
+import { computeYearStats, shortDate, showsForYear } from '@/lib/tour-map/year-stats'
 import { groupRuns } from '@/lib/tour-map/group-runs'
 import { buildTimeline, locate } from '@/lib/tour-map/playback'
 import type { TourMapData } from '@/lib/tour-map/types'
@@ -16,11 +16,6 @@ const TourMap3D = dynamic(() => import('./tour-map-3d'), {
 })
 
 const SPEEDS = [1, 2, 4] as const
-
-function shortDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
 
 export function TourMapClient({ data }: { data: TourMapData }) {
   const [year, setYear] = useState(1972)

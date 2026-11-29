@@ -8,6 +8,8 @@ export interface MapLabel {
   x: number
   z: number
   weight: number
+  /** Every venue drawn at this point (a city-level spot can hold several). */
+  venueIds: string[]
 }
 
 export interface Rect {
@@ -32,6 +34,7 @@ export function buildLabels(counts: Map<string, number>, venuesById: Map<string,
     const hit = byPoint.get(key)
     if (hit) {
       hit.weight += n
+      hit.venueIds.push(id)
       if (v.precision === 'venue' && n > hit.top) {
         hit.text = text
         hit.top = n
@@ -39,10 +42,10 @@ export function buildLabels(counts: Map<string, number>, venuesById: Map<string,
       continue
     }
     const [x, z] = toWorld(p, width, height)
-    byPoint.set(key, { key, text, x, z, weight: n, top: n })
+    byPoint.set(key, { key, text, x, z, weight: n, top: n, venueIds: [id] })
   }
   return [...byPoint.values()]
-    .map(({ key, text, x, z, weight }) => ({ key, text, x, z, weight }))
+    .map(({ key, text, x, z, weight, venueIds }) => ({ key, text, x, z, weight, venueIds }))
     .sort((a, b) => b.weight - a.weight || a.text.localeCompare(b.text))
 }
 
@@ -60,4 +63,17 @@ export function placeLabels(rects: (Rect | null)[]): boolean[] {
     placed.push(r)
     return true
   })
+}
+
+// Points this close to the nearest hit count as the same spot (a city ring drawn over a venue pin).
+const SAME_SPOT_PX = 4
+
+/** Indices of the screen points at the spot nearest (x, y), if it is within `radius`; nearest first. */
+export function pickNearest(points: ({ x: number; y: number } | null)[], x: number, y: number, radius: number): number[] {
+  const hits = points
+    .map((p, i) => (p ? { i, d: Math.hypot(p.x - x, p.y - y) } : null))
+    .filter((h): h is { i: number; d: number } => !!h && h.d <= radius)
+    .sort((a, b) => a.d - b.d)
+  if (!hits.length) return []
+  return hits.filter(h => h.d - hits[0].d <= SAME_SPOT_PX).map(h => h.i)
 }
