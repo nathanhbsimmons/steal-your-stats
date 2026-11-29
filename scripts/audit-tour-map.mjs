@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Writes lib/tour-map/venue-review.csv: every hand override plus anything in the
-// setlist cache that looks wrong for the tour map. Fill the "verdict" column by hand.
+// setlist cache that looks wrong for the tour map. Fill the "verdict" column by hand;
+// verdicts survive reruns (matched on kind + venue_id + venue, or kind + city for city-stack rows).
 //
 // Usage: node scripts/audit-tour-map.mjs
 
@@ -11,8 +12,10 @@ import { fileURLToPath } from 'url'
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE_PATH = path.join(ROOT, '.cache', 'gd-setlists.json')
 const OVERRIDES_PATH = path.join(ROOT, 'lib', 'tour-map', 'venue-overrides.json')
+const ALIASES_PATH = path.join(ROOT, 'lib', 'tour-map', 'venue-aliases.json')
 const OUT_PATH = path.join(ROOT, 'lib', 'tour-map', 'venue-review.csv')
 const OVERRIDE_MAX_KM = 30
+const STACK_CONFLICT_KM = 0.5
 
 // [minLat, maxLat, minLng, maxLng]; generous so only gross errors trip.
 const COUNTRY_BOUNDS = {
@@ -30,8 +33,35 @@ function km(a, b) {
 const norm = s => s.toLowerCase().replace(/^the /, '').replace(/[^a-z0-9]/g, '')
 const csv = v => (v === undefined || v === null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))
 
+function parseCsv(text) {
+  const rows = []
+  let row = [], field = '', quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++ }
+      else if (c === '"') quoted = false
+      else field += c
+    } else if (c === '"') quoted = true
+    else if (c === ',') { row.push(field); field = '' }
+    else if (c === '\n') { row.push(field); rows.push(row); row = []; field = '' }
+    else if (c !== '\r') field += c
+  }
+  if (field || row.length) { row.push(field); rows.push(row) }
+  return rows
+}
+
+const rowKey = r => (r[0] === 'city-stack' ? `${r[0]}|${r[3]}|${r[4]}|${r[5]}` : `${r[0]}|${r[1]}|${r[2]}`)
+const previousVerdicts = new Map()
+if (fs.existsSync(OUT_PATH)) {
+  const [, ...prev] = parseCsv(fs.readFileSync(OUT_PATH, 'utf8'))
+  for (const r of prev) if (r[10]) previousVerdicts.set(rowKey(r), r[10])
+}
+
 const { setlists } = JSON.parse(fs.readFileSync(CACHE_PATH, 'utf8'))
 const overrides = JSON.parse(fs.readFileSync(OVERRIDES_PATH, 'utf8'))
+const aliases = JSON.parse(fs.readFileSync(ALIASES_PATH, 'utf8'))
+const aliasIds = new Set(aliases.map(a => a.venueId))
 
 const venues = new Map()
 for (const s of setlists) {
@@ -78,6 +108,13 @@ for (const group of byCity.values()) {
   for (const v of group) row('possible-alias', v, `similar names in same city: ${names}`)
 }
 
+for (const a of aliases) {
+  const v = venues.get(a.venueId)
+  const c = venues.get(a.canonicalId)
+  if (!v || !c) { rows.push(['alias-unmatched', a.venueId, '', '', '', '', 0, '', '', `alias or canonical id not in data: ${a.reason}`, '']); continue }
+  row('alias', v, `merged into ${c.name} [${c.id}]: ${a.reason}`)
+}
+
 const sameSpot = new Map()
 for (const o of overrides) sameSpot.set(`${o.lat},${o.lng}`, [...(sameSpot.get(`${o.lat},${o.lng}`) ?? []), o.name])
 for (const [spot, names] of sameSpot) {
@@ -86,18 +123,24 @@ for (const [spot, names] of sameSpot) {
 
 const cityVenueCounts = new Map()
 for (const v of venues.values()) {
-  if (overrideIds.has(v.id)) continue
+  if (overrideIds.has(v.id) || aliasIds.has(v.id)) continue
   const key = `${v.lat},${v.lng}`
   cityVenueCounts.set(key, [...(cityVenueCounts.get(key) ?? []), v])
 }
 for (const group of cityVenueCounts.values()) {
   if (group.length < 5) continue
   const total = group.reduce((n, v) => n + v.shows, 0)
-  rows.push(['city-stack', '', `${group.length} venues`, group[0].city, group[0].state, group[0].country, total, group[0].lat, group[0].lng, 'venues still sharing city-level coordinates (no override)', ''])
+  const near = overrides.filter(o => km(group[0], o) < STACK_CONFLICT_KM).map(o => o.name)
+  const conflict = near.length ? ` | CONFLICT: within ${STACK_CONFLICT_KM} km of override pin ${near.join(', ')}` : ''
+  rows.push(['city-stack', '', `${group.length} venues`, group[0].city, group[0].state, group[0].country, total, group[0].lat, group[0].lng, `venues still sharing city-level coordinates (no override)${conflict}`, ''])
 }
+
+for (const r of rows) r[10] = previousVerdicts.get(rowKey(r)) ?? r[10]
 
 const header = ['kind', 'venue_id', 'venue', 'city', 'state', 'country', 'shows', 'lat', 'lng', 'detail', 'verdict']
 fs.writeFileSync(OUT_PATH, [header, ...rows].map(r => r.map(csv).join(',')).join('\n') + '\n')
 
 const counts = rows.reduce((m, r) => ({ ...m, [r[0]]: (m[r[0]] ?? 0) + 1 }), {})
+const pending = rows.filter(r => !r[10]).length
+console.log(`${pending} rows still need a verdict`)
 console.log(`wrote ${rows.length} rows to ${path.relative(ROOT, OUT_PATH)}`, counts)

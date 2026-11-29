@@ -24,7 +24,7 @@ export function TourTable({ shows, venuesById }: { shows: TourShow[]; venuesById
           return (
             <tr key={s.id}>
               <td className="num" style={{ whiteSpace: 'nowrap' }}><Link href={`/show/${s.date}`}>{s.date}</Link></td>
-              <td>{v ? <Link href={`/venues/${v.slug}`} className="tbl-title">{v.name}</Link> : '—'}</td>
+              <td><Link href={`/venues/${s.billedSlug}`} className="tbl-title">{s.billedName}</Link></td>
               <td>{v ? formatPlace(v) : ''}</td>
               <td>{s.tour ?? ''}</td>
             </tr>

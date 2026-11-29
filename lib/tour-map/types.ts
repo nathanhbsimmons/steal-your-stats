@@ -27,6 +27,12 @@ export interface VenueOverride {
   note?: string
 }
 
+export interface VenueAlias {
+  venueId: string
+  canonicalId: string
+  reason: string
+}
+
 export interface TourVenue {
   id: string
   name: string
@@ -44,6 +50,8 @@ export interface TourShow {
   id: string
   date: string
   venueId: string
+  billedName: string
+  billedSlug: string
   tour?: string
   songCount: number
 }

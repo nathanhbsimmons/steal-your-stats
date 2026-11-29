@@ -6,7 +6,8 @@ import { haversineMiles } from '@/lib/tour-map/distance'
 import { groupRuns } from '@/lib/tour-map/group-runs'
 import { computeYearStats, showsForYear } from '@/lib/tour-map/year-stats'
 import overrides from '@/lib/tour-map/venue-overrides.json'
-import type { RawSetlist, TourShow, TourVenue, VenueOverride } from '@/lib/tour-map/types'
+import aliases from '@/lib/tour-map/venue-aliases.json'
+import type { RawSetlist, TourShow, TourVenue, VenueAlias, VenueOverride } from '@/lib/tour-map/types'
 
 function setlist(id: string, eventDate: string, venueId: string, coords?: { lat: number; long: number }): RawSetlist {
   return {
@@ -17,7 +18,7 @@ function setlist(id: string, eventDate: string, venueId: string, coords?: { lat:
   }
 }
 
-const show = (date: string, venueId: string): TourShow => ({ id: date + venueId, date, venueId, songCount: 0 })
+const show = (date: string, venueId: string): TourShow => ({ id: date + venueId, date, venueId, billedName: venueId, billedSlug: venueId, songCount: 0 })
 const venue = (id: string, lat: number, lng: number) => ({ id, lat, lng }) as TourVenue
 
 describe('haversineMiles', () => {
@@ -69,6 +70,14 @@ describe('buildTourMapData', () => {
     expect(b).toMatchObject({ lat: 42.446, lng: -76.48, precision: 'venue' })
   })
 
+  it('moves alias shows onto the canonical pin but keeps the billed name', () => {
+    const a: VenueAlias = { venueId: 'a', canonicalId: 'b', reason: 'renamed' }
+    const data = buildTourMapData(sample, [], [a])
+    expect(data.venues.map(v => v.id)).toEqual(['b'])
+    const london = data.shows.find(s => s.date === '1972-04-07')!
+    expect(london).toMatchObject({ venueId: 'b', billedName: 'Va', billedSlug: 'va-c' })
+  })
+
   it('throws when a show has no coordinates', () => {
     expect(() => buildTourMapData([setlist('9', '01-01-1980', 'z')], [])).toThrow(MissingCoordsError)
   })
@@ -77,11 +86,19 @@ describe('buildTourMapData', () => {
 describe('tour map data against the setlist cache', () => {
   const cachePath = path.join(process.cwd(), '.cache', 'gd-setlists.json')
   const { setlists } = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as { setlists: RawSetlist[] }
-  const data = buildTourMapData(setlists, overrides as VenueOverride[])
+  const data = buildTourMapData(setlists, overrides as VenueOverride[], aliases as VenueAlias[])
   const byId = new Map(data.venues.map(v => [v.id, v]))
 
   it('every override matches a venue in the data', () => {
     for (const o of overrides) expect(byId.has(o.venueId), o.name).toBe(true)
+  })
+
+  it('merged venues share one pin: Sam Boyd 14 shows, Carousel on the Fillmore West pin', () => {
+    expect(data.shows.filter(s => s.venueId === '7bd62620')).toHaveLength(14)
+    const carousel = data.shows.filter(s => s.billedName === 'Carousel Ballroom')
+    expect(carousel.length).toBeGreaterThan(0)
+    expect(carousel.every(s => s.venueId === '13d71555')).toBe(true)
+    for (const a of aliases) expect(byId.has(a.venueId), a.reason).toBe(false)
   })
 
   it('Europe 72 runs Wembley 4/7 to the Lyceum 5/26 with 22 shows', () => {
