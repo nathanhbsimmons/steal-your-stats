@@ -56,7 +56,11 @@
 ### Task — Tour Map (`feat/tour-map`)
 - 3D tour map at `/tour-map`: arcs show→show, year slider 1965–1995, camera flights for overseas legs
 - Milestone 1 (done): data layer `lib/tour-map/`, Bay Area venue overrides + review CSV (`node scripts/audit-tour-map.mjs`), table view
-- Next: milestone 2 — r3f map, dots, arcs, controls, interaction checkpoint
+- Milestone 2 (done): r3f map, dots, arcs, controls, test flight. Checkpoint passed: conic + north-up camera, r3f kept
+- After checkpoint: compact header, shorter USA→Europe flight, detailed coastlines (lazy `/tour-map/geo/[projection]/detail`), city/venue labels when zoomed in
+- Mobile: design and build a phone view later, but add no tab or entry point in `MobileShell` until the user picks where it lives
+- Milestone 3 (done): show-by-show playback with fading trail, rolls into next year, speed 1×/2×/4×, step, run pulses, caption, first–last stat
+- Next: milestone 4 — per-year framing, away-leg chips, camera flights during playback
 
 ## Backlog
 

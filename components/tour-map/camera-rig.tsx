@@ -12,6 +12,22 @@ export interface CameraRigHandle {
 const { ACTION } = CameraControlsImpl
 const SETTLE_SMOOTH = 0.25
 const FLIGHT_SMOOTH = 0.7
+const HANDOFF = 0.8
+const HANDOFF_MAX_MS = 1100
+const scratch = new THREE.Vector3()
+
+function until(c: CameraControlsImpl, done: () => boolean, maxMs: number) {
+  return new Promise<void>(resolve => {
+    const finish = () => {
+      clearTimeout(timer)
+      c.removeEventListener('update', check)
+      resolve()
+    }
+    const check = () => { if (done()) finish() }
+    const timer = setTimeout(finish, maxMs)
+    c.addEventListener('update', check)
+  })
+}
 
 export function CameraRig({ initial, reducedMotion, bounds, ref }: {
   initial: Frame
@@ -64,7 +80,17 @@ export function CameraRig({ initial, reducedMotion, bounds, ref }: {
       if (travel > frame.distance * 0.8) {
         // camera-controls measures azimuth the opposite way round from cameraPose.
         const azimuth = meanAngle([-c.azimuthAngle, frame.azimuth ?? 0])
-        await c.setLookAt(...cameraPose({ cx: (from.x + frame.cx) / 2, cz: (from.z + frame.cz) / 2, distance: Math.max(frame.distance, travel * 1.15), azimuth }), true)
+        const mid = { cx: (from.x + frame.cx) / 2, cz: (from.z + frame.cz) / 2, distance: Math.max(frame.distance, travel * 1.15), azimuth }
+        const startDistance = c.distance
+        void c.setLookAt(...cameraPose(mid), true)
+        // smoothDamp approaches its goal asymptotically, so waiting for rest leaves the camera hanging
+        // over the midpoint. Hand off to the landing leg once most of the climb is done.
+        await until(c, () => {
+          const t = c.getTarget(scratch)
+          const moved = Math.hypot(t.x - from.x, t.z - from.z) / Math.hypot(mid.cx - from.x, mid.cz - from.z)
+          const climbed = (c.distance - startDistance) / (mid.distance - startDistance || 1)
+          return moved > HANDOFF && climbed > HANDOFF
+        }, HANDOFF_MAX_MS)
       }
       await c.setLookAt(...cameraPose(frame), true)
       c.smoothTime = SETTLE_SMOOTH

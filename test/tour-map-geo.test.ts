@@ -3,12 +3,14 @@ import path from 'path'
 import zlib from 'zlib'
 import { describe, expect, it } from 'vitest'
 import { buildTourMapData } from '@/lib/tour-map/build-data'
-import { buildArcSegments } from '@/lib/tour-map/arcs'
+import { buildArcs, buildArcSegments, polylinesToSegments } from '@/lib/tour-map/arcs'
+import { buildTimeline, locate, trailStrength } from '@/lib/tour-map/playback'
 import { frameFor } from '@/lib/tour-map/framing'
-import { buildTourGeo, MAP_HEIGHT, MAP_WIDTH, polylinesToSegments, PROJECTIONS } from '@/lib/tour-map/geo'
+import { buildLabels, placeLabels } from '@/lib/tour-map/labels'
+import { buildTourGeo, buildTourGeoDetail, clipToMask, MAP_HEIGHT, MAP_WIDTH, PROJECTIONS, venueMask } from '@/lib/tour-map/geo'
 import overrides from '@/lib/tour-map/venue-overrides.json'
 import aliases from '@/lib/tour-map/venue-aliases.json'
-import type { RawSetlist, VenueAlias, VenueOverride } from '@/lib/tour-map/types'
+import type { RawSetlist, TourVenue, VenueAlias, VenueOverride } from '@/lib/tour-map/types'
 
 const { setlists } = JSON.parse(fs.readFileSync(path.join(process.cwd(), '.cache', 'gd-setlists.json'), 'utf8')) as { setlists: RawSetlist[] }
 const data = buildTourMapData(setlists, overrides as VenueOverride[], aliases as VenueAlias[])
@@ -48,6 +50,38 @@ describe.each(PROJECTIONS)('buildTourGeo(%s)', projection => {
   })
 })
 
+describe('clipToMask', () => {
+  const inside = (x: number) => x < 10
+
+  it('splits a line where it leaves the mask and drops runs shorter than a segment', () => {
+    const line = [0, 0, 5, 0, 15, 0, 20, 0, 8, 0, 9, 0]
+    expect(clipToMask([line], inside, true)).toEqual([[0, 0, 5, 0], [8, 0, 9, 0]])
+    expect(clipToMask([line], inside, false)).toEqual([[15, 0, 20, 0]])
+  })
+})
+
+describe('venueMask', () => {
+  it('covers the cells around each venue and nothing far away', () => {
+    const inMask = venueMask([[100, 100]], 20, 1)
+    expect(inMask(100, 100)).toBe(true)
+    expect(inMask(81, 119)).toBe(true)
+    expect(inMask(139, 100)).toBe(true)
+    expect(inMask(140, 100)).toBe(false)
+    expect(inMask(500, 500)).toBe(false)
+  })
+})
+
+describe('buildTourGeoDetail(conic)', () => {
+  const coarse = buildTourGeo('conic', data.venues)
+  const detail = buildTourGeoDetail('conic', data.venues)
+
+  it('adds detail without blowing the lazy-load budget', () => {
+    const points = (g: { land: number[][] }) => g.land.reduce((n, l) => n + l.length / 2, 0)
+    expect(points(detail)).toBeGreaterThan(points(coarse) * 2)
+    expect(zlib.gzipSync(JSON.stringify(detail)).length).toBeLessThan(250_000)
+  })
+})
+
 describe('buildArcSegments', () => {
   const positions = { a: [0, 0], b: [100, 0], c: [100, 0] } as Record<string, [number, number]>
   const stop = (venueId: string) => ({ venueId, dates: ['1977-05-08'] })
@@ -75,5 +109,95 @@ describe('frameFor', () => {
 
   it('returns null for no points', () => {
     expect(frameFor([], 1)).toBeNull()
+  })
+})
+
+describe('buildLabels', () => {
+  const venue = (id: string, name: string, city: string, precision: TourVenue['precision']): TourVenue =>
+    ({ id, name, city, country: 'United States', countryCode: 'US', lat: 0, lng: 0, precision, slug: id })
+  const venues = [
+    venue('a', 'Winterland', 'San Francisco', 'venue'),
+    venue('b', 'Fillmore West', 'San Francisco', 'venue'),
+    venue('c', 'Civic Center', 'Hartford', 'city'),
+    venue('d', 'Bushnell', 'Hartford', 'city'),
+  ]
+  const byId = new Map(venues.map(v => [v.id, v]))
+  const positions = { a: [10, 10], b: [12, 10], c: [50, 50], d: [50, 50] } as Record<string, [number, number]>
+
+  it('names venue pins by venue and city stacks once by city, busiest first', () => {
+    const labels = buildLabels(new Map([['a', 2], ['b', 1], ['c', 3], ['d', 1]]), byId, positions, 100, 100)
+    expect(labels.map(l => [l.text, l.weight])).toEqual([['Hartford', 4], ['Winterland', 2], ['Fillmore West', 1]])
+  })
+
+  it('skips venues with no shows this year', () => {
+    expect(buildLabels(new Map([['a', 0]]), byId, positions, 100, 100)).toEqual([])
+  })
+})
+
+describe('placeLabels', () => {
+  it('keeps earlier labels and hides later ones that would overlap them', () => {
+    const r = (x: number, y: number) => ({ x, y, w: 40, h: 12 })
+    expect(placeLabels([r(0, 0), r(20, 5), null, r(0, 30)])).toEqual([true, false, false, true])
+  })
+})
+
+describe('buildArcs', () => {
+  it('records which segments belong to the hop into each stop, with none for repeat venues', () => {
+    const stops = [
+      { venueId: 'a', dates: ['1972-01-01'] },
+      { venueId: 'b', dates: ['1972-01-02'] },
+      { venueId: 'c', dates: ['1972-01-03'] },
+      { venueId: 'b2', dates: ['1972-01-04'] },
+    ]
+    const positions = { a: [0, 0], b: [100, 0], c: [100, 100], b2: [100, 100] } as Record<string, [number, number]>
+    const { points, ranges, anchors } = buildArcs(stops, positions, 0, 0)
+    const [, nB] = ranges[1]
+    expect(ranges[0]).toEqual([0, 0])
+    expect(ranges[1][0]).toBe(0)
+    expect(ranges[2][0]).toBe(nB)
+    expect(ranges[3]).toEqual([ranges[2][0] + ranges[2][1], 0])
+    expect(points.length / 6).toBe(ranges[1][1] + ranges[2][1])
+    expect(anchors[3]).toEqual([100, 100])
+  })
+})
+
+describe('playback timeline', () => {
+  const v = (id: string, lat: number, lng: number) =>
+    ({ id, name: id, city: id, country: 'United States', countryCode: 'US', lat, lng, precision: 'city', slug: id }) as TourVenue
+  const venues = new Map([v('sf', 37.77, -122.42), v('ny', 40.71, -74.0)].map(x => [x.id, x]))
+  const stops = [
+    { venueId: 'sf', dates: ['1972-01-01', '1972-01-02', '1972-01-03'] },
+    { venueId: 'ny', dates: ['1972-01-10'] },
+  ]
+
+  it('gives a three-night run a longer stay and a cross-country hop a longer flight', () => {
+    const { entries, total } = buildTimeline(stops, venues)
+    expect(entries[0].arrive).toBe(0)
+    expect(entries[0].end).toBeGreaterThan(700)
+    const hop = entries[1].arrive - entries[1].start
+    expect(hop).toBeGreaterThan(900)
+    expect(hop).toBeLessThanOrEqual(1400)
+    expect(total).toBe(entries[1].end)
+  })
+
+  it('skips the drawing animation under reduced motion', () => {
+    const { entries } = buildTimeline(stops, venues, true)
+    expect(entries[1].arrive - entries[1].start).toBe(0)
+  })
+
+  it('locates the playhead mid-hop and mid-stay', () => {
+    const tl = buildTimeline(stops, venues)
+    const e = tl.entries[1]
+    expect(locate(tl, (e.start + e.arrive) / 2)).toMatchObject({ index: 1, hop: 0.5, dwell: 0 })
+    expect(locate(tl, 0)).toMatchObject({ index: 0, hop: 1 })
+    expect(locate(tl, tl.total + 50)).toMatchObject({ index: 1, hop: 1, dwell: 1 })
+    expect(locate({ entries: [], total: 0 }, 0)).toBeNull()
+  })
+
+  it('keeps recent hops bold and fades old ones to a floor', () => {
+    expect(trailStrength(0)).toBe(1)
+    expect(trailStrength(5)).toBe(1)
+    expect(trailStrength(8)).toBeLessThan(1)
+    expect(trailStrength(100)).toBeCloseTo(0.12)
   })
 })

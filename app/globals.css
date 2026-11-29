@@ -1146,6 +1146,95 @@ p { margin: 0; }
 }
 
 /* ============================================================
+   TOUR MAP HEADER — title, stats and year on one row
+   ============================================================ */
+.tour-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 24px;
+  padding: 2px 0 10px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 10px;
+}
+.tour-head h2 {
+  font-family: var(--serif-display);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1;
+  margin: 0;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.tour-head h2 .italic { font-style: italic; color: var(--forest); }
+/* Stats take the slack; only the venue name shortens, and the year controls wrap below when it runs out. */
+.tour-stats { display: flex; flex: 1 1 0; min-width: 360px; gap: 20px; margin: 0; }
+.tour-stats > div { flex: none; }
+.tour-stats .top { flex: 1 1 auto; min-width: 0; }
+.tour-stats dt { white-space: nowrap; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); }
+.tour-stats dd { margin: 3px 0 0; font-family: var(--serif-display); font-size: 22px; line-height: 1; color: var(--ink); font-feature-settings: "lnum"; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tour-year { display: flex; flex: none; margin-left: auto; gap: 8px; align-items: center; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--ink-3); }
+.tour-year input { width: 160px; accent-color: var(--rust); }
+.tour-year { flex-wrap: wrap; justify-content: flex-end; }
+.tour-play { display: flex; gap: 4px; margin-right: 10px; }
+.tour-btn {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--ink);
+  border-radius: var(--r-xs);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tour-btn.main { min-width: 64px; background: var(--ink); color: var(--paper); }
+.tour-btn:disabled { opacity: 0.4; cursor: default; }
+.tour-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.tour-caption {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  max-width: min(360px, calc(100% - 200px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: var(--shadow-card);
+}
+.tour-caption .when { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--rust); }
+.tour-caption .where { display: block; font-family: var(--serif-display); font-size: 18px; line-height: 1.15; color: var(--ink); }
+.tour-caption .meta { display: block; font-family: var(--serif-body); font-style: italic; font-size: 12px; color: var(--ink-3); }
+.tour-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.tour-labels[data-show="true"] { opacity: 1; }
+.tour-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+  text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) { .tour-labels { transition: none; } }
+@media (max-width: 640px) {
+  .tour-stats { flex-basis: 100%; min-width: 0; flex-wrap: wrap; gap: 10px 16px; }
+  .tour-year { flex-basis: 100%; margin-left: 0; justify-content: flex-start; }
+  .tour-year input { flex: 1; width: auto; }
+  .tour-caption { top: 56px; max-width: calc(100% - 20px); }
+}
+
+/* ============================================================
    KPI ROW
    ============================================================ */
 .kpi-row {

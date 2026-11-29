@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import { polylinesToSegments } from '@/lib/tour-map/geo'
+import { polylinesToSegments } from '@/lib/tour-map/arcs'
 
 interface LayerProps {
   lines: number[][]

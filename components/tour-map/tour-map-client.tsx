@@ -1,16 +1,27 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { FIRST_YEAR, LAST_YEAR } from '@/lib/tour-map/build-data'
 import { computeYearStats, showsForYear } from '@/lib/tour-map/year-stats'
+import { groupRuns } from '@/lib/tour-map/group-runs'
+import { buildTimeline, locate } from '@/lib/tour-map/playback'
 import type { TourMapData } from '@/lib/tour-map/types'
 import { TourTable } from './tour-table'
+import { usePrefersReducedMotion } from './use-reduced-motion'
 
 const TourMap3D = dynamic(() => import('./tour-map-3d'), {
   ssr: false,
   loading: () => <p className="tour-map-note">Loading map…</p>,
 })
+
+const SPEEDS = [1, 2, 4] as const
+
+function shortDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
 
 export function TourMapClient({ data }: { data: TourMapData }) {
   const [year, setYear] = useState(1972)
@@ -18,15 +29,136 @@ export function TourMapClient({ data }: { data: TourMapData }) {
   const yearShows = useMemo(() => showsForYear(data.shows, year), [data.shows, year])
   const stats = useMemo(() => computeYearStats(year, yearShows, venuesById), [year, yearShows, venuesById])
   const topVenue = stats.mostPlayed ? venuesById.get(stats.mostPlayed.venueId) : undefined
+  const reducedMotion = usePrefersReducedMotion()
+
+  const stops = useMemo(() => groupRuns(yearShows), [yearShows])
+  const timeline = useMemo(() => buildTimeline(stops, venuesById, reducedMotion), [stops, venuesById, reducedMotion])
+  const playhead = useRef<number | null>(null)
+  const [stop, setStop] = useState<number | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1)
+
+  const seek = useCallback((t: number | null) => {
+    playhead.current = t
+    setStop(t === null ? null : (locate(timeline, t)?.index ?? null))
+  }, [timeline])
+
+  // Clock: advances the playhead each animation frame; at the end of a year it rolls into the next.
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const t = (playhead.current ?? 0) + (now - last) * speed
+      last = now
+      if (t >= timeline.total) {
+        if (year < LAST_YEAR) {
+          playhead.current = 0
+          setStop(0)
+          setYear(year + 1)
+        } else {
+          seek(timeline.total)
+          setPlaying(false)
+        }
+        return
+      }
+      playhead.current = t
+      const i = locate(timeline, t)?.index ?? null
+      setStop(prev => (prev === i ? prev : i))
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, timeline, speed, year, seek])
+
+  const togglePlay = () => {
+    if (playing) {
+      setPlaying(false)
+      return
+    }
+    if (playhead.current === null || playhead.current >= timeline.total) seek(0)
+    setPlaying(true)
+  }
+
+  const step = (dir: 1 | -1) => {
+    setPlaying(false)
+    const from = stop ?? (dir === 1 ? -1 : stops.length)
+    const next = Math.min(stops.length - 1, Math.max(0, from + dir))
+    const entry = timeline.entries[next]
+    if (entry) seek(entry.arrive)
+  }
+
+  const showWholeYear = () => {
+    setPlaying(false)
+    seek(null)
+  }
+
+  const onYearInput = (value: number) => {
+    setPlaying(false)
+    playhead.current = null
+    setStop(null)
+    setYear(value)
+  }
+
+  const current = stop !== null ? stops[stop] : undefined
+  const currentVenue = current ? venuesById.get(current.venueId) : undefined
+  const showsSoFar = stop !== null ? stops.slice(0, stop + 1).reduce((n, s) => n + s.dates.length, 0) : 0
+  const caption = current && currentVenue ? (
+    <>
+      <span className="when">
+        {shortDate(current.dates[0])}
+        {current.dates.length > 1 ? ` – ${shortDate(current.dates[current.dates.length - 1])}` : ''}
+      </span>
+      <span className="where">{currentVenue.name}, {currentVenue.city}</span>
+      <span className="meta">
+        {current.dates.length > 1 ? `${current.dates.length} nights · ` : ''}show {showsSoFar} of {stats.shows}
+      </span>
+    </>
+  ) : null
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <div className="kicker">Tour Map · {year}</div>
-          <h2>On the road, <span className="italic">{year}.</span></h2>
-        </div>
-        <div className="toolbar">
+      <div className="tour-head">
+        <h2>On the road, <span className="italic">{year}.</span></h2>
+        <dl className="tour-stats" aria-live="polite">
+          <div><dt>Shows</dt><dd>{stats.shows}</dd></div>
+          <div><dt>Miles (approx.)</dt><dd>{stats.miles.toLocaleString()}</dd></div>
+          <div>
+            <dt>First – last</dt>
+            <dd>
+              {stats.first && stats.last ? (
+                <>
+                  <Link href={`/show/${stats.first.date}`}>{shortDate(stats.first.date)}</Link>
+                  {' – '}
+                  <Link href={`/show/${stats.last.date}`}>{shortDate(stats.last.date)}</Link>
+                </>
+              ) : '—'}
+            </dd>
+          </div>
+          <div className="top">
+            <dt>Most played{stats.mostPlayed ? ` · ${stats.mostPlayed.count} shows` : ''}</dt>
+            <dd title={topVenue?.name}>{topVenue?.name ?? '—'}</dd>
+          </div>
+        </dl>
+        <div className="tour-year">
+          <div className="tour-play" role="group" aria-label="Playback">
+            <button type="button" className="tour-btn" onClick={() => step(-1)} aria-label="Previous stop" disabled={!stops.length}>‹</button>
+            <button type="button" className="tour-btn main" onClick={togglePlay}
+              aria-label={playing ? 'Pause tour' : `${stop === null ? 'Play' : 'Resume'} ${year} tour`}
+              disabled={!stops.length}
+            >
+              {playing ? 'Pause' : stop === null ? 'Play' : 'Resume'}
+            </button>
+            <button type="button" className="tour-btn" onClick={() => step(1)} aria-label="Next stop" disabled={!stops.length}>›</button>
+            <button
+              type="button"
+              className="tour-btn"
+              onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}
+              aria-label={`Playback speed ${speed} times`}
+            >
+              {speed}×
+            </button>
+          </div>
           <label htmlFor="tour-year">Year</label>
           <input
             id="tour-year"
@@ -35,30 +167,22 @@ export function TourMapClient({ data }: { data: TourMapData }) {
             max={LAST_YEAR}
             step={1}
             value={year}
-            onChange={e => setYear(Number(e.target.value))}
+            onChange={e => onYearInput(Number(e.target.value))}
             aria-valuetext={`${year}, ${stats.shows} shows`}
           />
         </div>
       </div>
 
-      <div className="kpi-row" aria-live="polite">
-        <div className="kpi">
-          <div className="label">Shows</div>
-          <div className="val">{stats.shows}</div>
-        </div>
-        <div className="kpi">
-          <div className="label">Miles (approx.)</div>
-          <div className="val">{stats.miles.toLocaleString()}</div>
-        </div>
-        <div className="kpi">
-          <div className="label">Most-played Venue</div>
-          <div className="val" style={{ fontSize: 24, marginTop: 8 }}>{topVenue?.name ?? '—'}</div>
-          <div className="annot">{stats.mostPlayed ? `${stats.mostPlayed.count} shows` : ''}</div>
-        </div>
-      </div>
+      <p className="sr-only" aria-live="polite">
+        {stop !== null && currentVenue ? `Stop ${stop + 1} of ${stops.length}: ${currentVenue.name}, ${currentVenue.city}` : ''}
+      </p>
 
-      <div style={{ height: 'clamp(340px, 62vh, 640px)', border: '1px solid var(--rule)', margin: '16px 0', touchAction: 'none' }}>
-        <TourMap3D venues={data.venues} yearShows={yearShows} />
+      <div style={{ height: 'clamp(360px, 74vh, 820px)', border: '1px solid var(--rule)', margin: '0 0 16px', touchAction: 'none' }}>
+        <TourMap3D
+          venues={data.venues}
+          yearShows={yearShows}
+          playback={{ timeline, playhead, playing, stop, caption, onWholeYear: showWholeYear }}
+        />
       </div>
 
       <TourTable shows={yearShows} venuesById={venuesById} />

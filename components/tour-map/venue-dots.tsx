@@ -64,8 +64,9 @@ export function VenueDots({ venues, positions, counts, width, height, precision,
   })
 
   return (
-    <instancedMesh ref={mesh} args={[precision === 'venue' ? disc : ring, undefined, list.length]} key={list.length}>
-      <meshBasicMaterial color={color} />
+    <instancedMesh ref={mesh} args={[precision === 'venue' ? disc : ring, undefined, list.length]} key={list.length} renderOrder={2}>
+      {/* Drawn after the arcs and without depth testing, so pins stay on top of the lines. */}
+      <meshBasicMaterial color={color} transparent depthTest={false} depthWrite={false} />
     </instancedMesh>
   )
 }
