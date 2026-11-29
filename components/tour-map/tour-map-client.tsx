@@ -6,6 +6,7 @@ import { FIRST_YEAR, LAST_YEAR } from '@/lib/tour-map/build-data'
 import { computeYearStats, shortDate, showsForYear } from '@/lib/tour-map/year-stats'
 import { groupRuns } from '@/lib/tour-map/group-runs'
 import { buildTimeline, locate } from '@/lib/tour-map/playback'
+import { buildLegs } from '@/lib/tour-map/legs'
 import type { TourMapData } from '@/lib/tour-map/types'
 import { TourTable } from './tour-table'
 import { usePrefersReducedMotion } from './use-reduced-motion'
@@ -52,7 +53,8 @@ export function TourMapClient({ data }: { data: TourMapData }) {
       }
       const t = (playhead.current ?? 0) + elapsed * speed
       if (t >= timeline.total) {
-        if (year < LAST_YEAR) {
+        // Reduced motion: never carry on into another year without being asked.
+        if (year < LAST_YEAR && !reducedMotion) {
           playhead.current = 0
           setStop(0)
           setYear(year + 1)
@@ -69,16 +71,32 @@ export function TourMapClient({ data }: { data: TourMapData }) {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [playing, timeline, speed, year, seek])
+  }, [playing, timeline, speed, year, seek, reducedMotion])
 
-  const togglePlay = () => {
+  const togglePlay = useCallback(() => {
+    if (!stops.length) return
     if (playing) {
       setPlaying(false)
       return
     }
     if (playhead.current === null || playhead.current >= timeline.total) seek(0)
     setPlaying(true)
-  }
+  }, [stops.length, playing, timeline.total, seek])
+
+  // Space plays and pauses, unless the keypress belongs to something else: typing, or a focused
+  // button or link (Space activates those). The year slider ignores Space, so it is allowed through.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+      const t = e.target as HTMLElement | null
+      if (t?.closest('button, a, select, textarea, [contenteditable="true"], [role="dialog"]')) return
+      if (t instanceof HTMLInputElement && t.type !== 'range') return
+      e.preventDefault()
+      togglePlay()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [togglePlay])
 
   const step = (dir: 1 | -1) => {
     setPlaying(false)
@@ -100,6 +118,7 @@ export function TourMapClient({ data }: { data: TourMapData }) {
     setYear(value)
   }
 
+  const legs = useMemo(() => buildLegs(stops, venuesById), [stops, venuesById])
   const current = stop !== null ? stops[stop] : undefined
   const currentVenue = current ? venuesById.get(current.venueId) : undefined
   const showsSoFar = stop !== null ? stops.slice(0, stop + 1).reduce((n, s) => n + s.dates.length, 0) : 0
@@ -145,6 +164,8 @@ export function TourMapClient({ data }: { data: TourMapData }) {
               className="tour-btn main"
               onClick={togglePlay}
               aria-label={playing ? 'Pause tour' : `${stop === null ? 'Play' : 'Resume'} ${year} tour`}
+              aria-keyshortcuts="Space"
+              title="Play or pause (Space)"
               disabled={!stops.length}
             >
               {playing ? 'Pause' : stop === null ? 'Play' : 'Resume'}
@@ -162,9 +183,16 @@ export function TourMapClient({ data }: { data: TourMapData }) {
         </div>
       </div>
 
+      {/* While playing, announce each leg as it begins rather than every stop; when paused or stepping, the stop. */}
       <p className="sr-only" aria-live="polite">
-        {stop !== null && currentVenue ? `Stop ${stop + 1} of ${stops.length}: ${currentVenue.name}, ${currentVenue.city}` : ''}
+        {stop === null || !currentVenue
+          ? ''
+          : playing
+            ? `${year}: ${legs.find(l => stop >= l.from && stop <= l.to)?.label ?? ''}`
+            : `Stop ${stop + 1} of ${stops.length}: ${currentVenue.name}, ${currentVenue.city}, ${shortDate(current!.dates[0])}`}
       </p>
+
+      <a className="tour-skip" href="#tour-shows">Skip the map to the list of {year} shows</a>
 
       <div style={{ height: 'clamp(360px, 74vh, 820px)', border: '1px solid var(--rule)', margin: '0 0 16px', touchAction: 'none' }}>
         <TourMap3D
@@ -174,7 +202,9 @@ export function TourMapClient({ data }: { data: TourMapData }) {
         />
       </div>
 
-      <TourTable shows={yearShows} venuesById={venuesById} />
+      <div id="tour-shows" tabIndex={-1}>
+        <TourTable shows={yearShows} venuesById={venuesById} />
+      </div>
     </>
   )
 }

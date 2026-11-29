@@ -33,6 +33,11 @@ describe('groupRuns', () => {
     const stops = groupRuns([show('1977-05-07', 'a'), show('1977-05-08', 'a'), show('1977-05-09', 'b'), show('1977-05-10', 'a')])
     expect(stops.map(s => [s.venueId, s.dates.length])).toEqual([['a', 2], ['b', 1], ['a', 1]])
   })
+
+  it('keeps a run across a night off but splits a return weeks later', () => {
+    const stops = groupRuns([show('1972-01-02', 'w'), show('1972-03-05', 'w'), show('1972-03-07', 'w'), show('1972-03-20', 'w')])
+    expect(stops.map(s => s.dates)).toEqual([['1972-01-02'], ['1972-03-05', '1972-03-07'], ['1972-03-20']])
+  })
 })
 
 describe('computeYearStats', () => {

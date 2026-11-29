@@ -62,7 +62,8 @@
 - Milestone 3 (done): show-by-show playback with fading trail, rolls into next year, speed 1×/2×/4×, step, run pulses, caption, first–last stat
 - Milestone 4 (done): per-year framing on the core 85% of home shows (1966 frames the Bay), away-leg chips, playback camera follows legs with the clock held during flights; header trimmed to shows + miles
 - Milestone 5 (done): hover tooltip, click/tap popover per map spot (all venues there, year's shows linking to /show/[date], city-level venues flagged), screen-space picking with bigger touch radius, Esc/close/empty-click dismiss
-- Next: milestone 6 — reduced motion everywhere, keyboard (Space to play), aria-live, Playwright specs
+- Milestone 6 (done): Space to play/pause, leg-level announcements while playing, skip link to show list, reduced motion stops at year end, runs split when the same venue recurs >3 days apart, `tests/e2e/tour-map.spec.ts` (7 specs)
+- Next: milestone 7 — ledger polish, 3D chunk under 250 KB gz, production scrub perf
 
 ## Backlog
 

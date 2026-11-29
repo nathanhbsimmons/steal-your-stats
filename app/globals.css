@@ -1244,6 +1244,9 @@ p { margin: 0; }
 .tour-pop .billed, .tour-pop .songs { color: var(--ink-3); font-size: 12px; }
 .tour-pop-close { position: absolute; top: 4px; right: 6px; width: 24px; height: 24px; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--ink-2); cursor: pointer; }
 .tour-pop-close:focus-visible { outline: var(--focus-ring); }
+.tour-skip { position: absolute; left: -9999px; }
+.tour-skip:focus { position: static; display: inline-block; margin: 0 0 8px; padding: 4px 8px; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 11px; outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+#tour-shows:focus { outline: none; }
 .tour-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .tour-labels[data-show="true"] { opacity: 1; }
 .tour-label {
