@@ -10,8 +10,9 @@ export const CAMERA_TILT = 0.85 // radians from straight down
 const PADDING = 1.25
 const MIN_DISTANCE = 12
 
-/** Camera distance that fits the points' bounding box in view for a given aspect ratio. */
-export function frameFor(points: Array<[number, number]>, aspect: number, fovDeg = CAMERA_FOV, minDistance = MIN_DISTANCE): Frame | null {
+export interface Bounds { minX: number; maxX: number; minZ: number; maxZ: number }
+
+export function boundsOf(points: Array<[number, number]>): Bounds | null {
   if (!points.length) return null
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity
   for (const [x, z] of points) {
@@ -20,6 +21,14 @@ export function frameFor(points: Array<[number, number]>, aspect: number, fovDeg
     if (z < minZ) minZ = z
     if (z > maxZ) maxZ = z
   }
+  return { minX, maxX, minZ, maxZ }
+}
+
+/** Camera distance that fits the points' bounding box in view for a given aspect ratio. */
+export function frameFor(points: Array<[number, number]>, aspect: number, fovDeg = CAMERA_FOV, minDistance = MIN_DISTANCE): Frame | null {
+  const b = boundsOf(points)
+  if (!b) return null
+  const { minX, maxX, minZ, maxZ } = b
   const halfV = Math.tan(((fovDeg / 2) * Math.PI) / 180)
   // Tilt foreshortens depth; treat z extent as shrunk by cos(tilt).
   const needV = ((maxZ - minZ) * Math.cos(CAMERA_TILT)) / 2 / halfV

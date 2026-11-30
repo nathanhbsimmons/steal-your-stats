@@ -7,9 +7,10 @@ import type { TourGeo, TourGeoDetail } from '@/lib/tour-map/geo'
 import type { TourVenue } from '@/lib/tour-map/types'
 import type { TourYear } from '@/lib/tour-map/year'
 import { buildArcs } from '@/lib/tour-map/arcs'
-import { coreIndices, planShots, regionOf, viewOptions, type Region, type ViewKey } from '@/lib/tour-map/legs'
+import { regionOf, type ViewKey } from '@/lib/tour-map/legs'
+import { planYearCamera } from '@/lib/tour-map/camera-plan'
 import { buildLabels, pickNearest, type MapLabel } from '@/lib/tour-map/labels'
-import { CAMERA_FOV, frameNorthUp, type Frame } from '@/lib/tour-map/framing'
+import { CAMERA_FOV, frameNorthUp } from '@/lib/tour-map/framing'
 import { Land } from './land'
 import { VenueDots } from './venue-dots'
 import { Arcs } from './arcs'
@@ -26,12 +27,6 @@ const PICK_MOUSE = 10
 const PICK_TOUCH = 22
 // A press that moves further than this is a drag of the map, not a tap.
 const TAP_SLOP = 6
-
-// Closest the automatic framing gets: a lone stop still shows its surroundings.
-const MIN_HOME_DISTANCE = 30
-const MIN_AWAY_DISTANCE = 90
-// A main area narrower than this (map units, ~1000 km) is named after its busiest city instead of "North America".
-const LOCAL_AREA = 60
 
 type Status = 'loading' | 'error' | 'no-webgl' | 'ready'
 
@@ -179,43 +174,12 @@ export default function TourMap3D({ venues, venuesById, tour, reducedMotion, pla
     return frameNorthUp(home.map(v => geo.venues[v.id]), home.map(v => geo.north[v.id] ?? 0), aspect)
   }, [geo, venues, aspect])
 
-  const yearView = useMemo(() => {
-    if (!geo || !arcs || !overview) return null
-    const regionAt: Region[] = []
-    legs.forEach(l => { for (let i = l.from; i <= l.to; i++) regionAt[i] = l.region })
-    const placed = stops.map((_, i) => i).filter(i => arcs.anchors[i])
-    const frameOf = (idx: number[], minDistance: number) =>
-      frameNorthUp(idx.map(i => arcs.anchors[i]!), idx.map(i => geo.north[stops[i].venueId] ?? 0), aspect, minDistance)
-
-    const homeIdx = placed.filter(i => regionAt[i] === 'home')
-    const core = coreIndices(homeIdx.map(i => arcs.anchors[i]!), homeIdx.map(i => stops[i].dates.length)).map(k => homeIdx[k])
-    const home = frameOf(core, MIN_HOME_DISTANCE) ?? overview
-    const wide = frameOf(homeIdx, MIN_HOME_DISTANCE) ?? home
-    const legFrames = legs.map(l => (l.region === 'home' ? null : frameOf(placed.filter(i => i >= l.from && i <= l.to), MIN_AWAY_DISTANCE)))
-
-    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity
-    for (const i of core) {
-      const [x, z] = arcs.anchors[i]!
-      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z)
-    }
-    const inCore = (i: number) => {
-      const p = arcs.anchors[i]
-      return !!p && p[0] >= minX && p[0] <= maxX && p[1] >= minZ && p[1] <= maxZ
-    }
-    const all = frameOf(placed, MIN_HOME_DISTANCE) ?? wide
-    const frameForView = (key: ViewKey): Frame =>
-      key === 'home' ? home : key === 'wide' ? wide : key === 'all' ? all : (legFrames[Number(key.slice(4))] ?? home)
-
-    const nights = new Map<string, number>()
-    for (const i of core) {
-      const city = venuesById.get(stops[i].venueId)?.city ?? ''
-      nights.set(city, (nights.get(city) ?? 0) + stops[i].dates.length)
-    }
-    const topCity = [...nights].sort((a, b) => b[1] - a[1])[0]?.[0]
-    const local = core.length > 0 && Math.max(maxX - minX, maxZ - minZ) < LOCAL_AREA && topCity
-    const views = viewOptions(legs, local ? `Around ${topCity}` : 'North America', !!local && core.length < homeIdx.length)
-    return { home, shots: planShots(legs, inCore), frameForView, views }
-  }, [geo, arcs, overview, legs, stops, aspect, venuesById])
+  const yearView = useMemo(
+    () => (geo && arcs && overview
+      ? planYearCamera({ stops, legs, anchors: arcs.anchors, north: geo.north, venuesById, aspect, fallback: overview })
+      : null),
+    [geo, arcs, overview, legs, stops, aspect, venuesById],
+  )
   const [view, setView] = useState<ViewKey>('home')
 
   const yearKey = String(tour.year)
@@ -267,7 +231,7 @@ export default function TourMap3D({ venues, venuesById, tour, reducedMotion, pla
     // A wide shot only has its own menu entry when the main area is local; otherwise it reads as the main area.
     setView(yearView.views.some(o => o.key === shot.key) ? shot.key : 'home')
     hold.current += 1
-    void r.flyTo(yearView.frameForView(shot.key)).finally(() => { hold.current -= 1 })
+    void r.flyTo(shot.frame).finally(() => { hold.current -= 1 })
   }, [stop, yearView, yearKey, hold])
 
   const bounds = useMemo(() => {
@@ -333,9 +297,10 @@ export default function TourMap3D({ venues, venuesById, tour, reducedMotion, pla
               <select
                 value={view}
                 onChange={e => {
-                  const key = e.target.value as ViewKey
-                  setView(key)
-                  void rig.current?.flyTo(yearView.frameForView(key))
+                  const option = yearView.views.find(o => o.key === e.target.value)
+                  if (!option) return
+                  setView(option.key)
+                  void rig.current?.flyTo(option.frame)
                 }}
               >
                 {yearView.views.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}

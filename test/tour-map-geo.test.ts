@@ -6,6 +6,8 @@ import { buildTourMapData } from '@/lib/tour-map/build-data'
 import { buildArcs, polylinesToSegments } from '@/lib/tour-map/arcs'
 import { buildTimeline, locate, trailStrength } from '@/lib/tour-map/playback'
 import { frameFor } from '@/lib/tour-map/framing'
+import { planYearCamera } from '@/lib/tour-map/camera-plan'
+import { buildYear } from '@/lib/tour-map/year'
 import { buildLabels, pickNearest, placeLabels } from '@/lib/tour-map/labels'
 import { buildTourGeo, buildTourGeoDetail, clipToMask, MAP_HEIGHT, MAP_WIDTH, PROJECTIONS, venueMask } from '@/lib/tour-map/geo'
 import overrides from '@/lib/tour-map/venue-overrides.json'
@@ -101,6 +103,46 @@ describe('buildArcs geometry', () => {
 
   it('draws nothing between two venues at the same point', () => {
     expect(buildArcs([stop('b'), stop('c')], positions).points).toEqual([])
+  })
+})
+
+describe('planYearCamera', () => {
+  const geo = buildTourGeo('conic', data.venues)
+  const byId = new Map(data.venues.map(v => [v.id, v]))
+  const fallback = { cx: 0, cz: 0, distance: 999 }
+  const plan = (year: number) => {
+    const y = buildYear(data.shows, byId, year, false)
+    const camera = planYearCamera({
+      stops: y.stops, legs: y.legs, anchors: buildArcs(y.stops, geo.venues).anchors, north: geo.north, venuesById: byId, aspect: 1.6, fallback,
+    })
+    return { y, camera }
+  }
+
+  it('names a local main area after its busiest city and offers the wider year', () => {
+    const { camera } = plan(1966)
+    expect(camera.views.map(v => v.label)).toEqual(['Around San Francisco', 'Whole year'])
+    expect(camera.views[0].frame).toBe(camera.home)
+    expect(camera.views[1].frame.distance).toBeGreaterThan(camera.home.distance)
+  })
+
+  it('gives each 1972 view its own frame, with Europe east of the main area', () => {
+    const { camera } = plan(1972)
+    expect(camera.views.map(v => v.label)).toEqual(['North America', 'Whole year', 'Europe · Apr–May'])
+    expect(camera.home).not.toBe(fallback)
+    const europe = camera.views[2]
+    expect(europe.frame.cx).toBeGreaterThan(camera.home.cx)
+    expect(camera.shots.find(s => s.key === europe.key)?.frame).toEqual(europe.frame)
+  })
+
+  it('covers every stop with one shot, in order', () => {
+    const { y, camera } = plan(1972)
+    expect(camera.shots[0].from).toBe(0)
+    expect(camera.shots[camera.shots.length - 1].to).toBe(y.stops.length - 1)
+    camera.shots.slice(1).forEach((s, k) => expect(s.from).toBe(camera.shots[k].to + 1))
+  })
+
+  it('offers only the main area when the year never leaves it', () => {
+    expect(plan(1967).camera.views).toHaveLength(1)
   })
 })
 
