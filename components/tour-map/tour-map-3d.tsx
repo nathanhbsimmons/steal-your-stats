@@ -4,11 +4,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { TourGeo, TourGeoDetail } from '@/lib/tour-map/geo'
-import type { TourShow, TourVenue } from '@/lib/tour-map/types'
-import { groupRuns } from '@/lib/tour-map/group-runs'
+import type { TourVenue } from '@/lib/tour-map/types'
+import type { TourYear } from '@/lib/tour-map/year'
 import { buildArcs } from '@/lib/tour-map/arcs'
-import { buildLegs, coreIndices, planShots, regionOf, viewOptions, type Region, type ViewKey } from '@/lib/tour-map/legs'
-import type { Timeline } from '@/lib/tour-map/playback'
+import { coreIndices, planShots, regionOf, viewOptions, type Region, type ViewKey } from '@/lib/tour-map/legs'
 import { buildLabels, pickNearest, type MapLabel } from '@/lib/tour-map/labels'
 import { CAMERA_FOV, frameNorthUp, type Frame } from '@/lib/tour-map/framing'
 import { Land } from './land'
@@ -18,7 +17,6 @@ import { CameraRig, type CameraRigHandle } from './camera-rig'
 import { AnchorDriver, LabelDriver, ProbeDriver, type ScreenProbe } from './venue-labels'
 import { VenuePopover } from './venue-popover'
 import { HoverMarker, Playhead, Ticker } from './playhead'
-import { usePrefersReducedMotion } from './use-reduced-motion'
 
 // Labels appear once the camera is this much closer than the whole-US view.
 const LABEL_ZOOM = 0.5
@@ -46,7 +44,6 @@ function hasWebGL(): boolean {
 }
 
 export interface PlaybackView {
-  timeline: Timeline
   playhead: React.RefObject<number | null>
   playing: boolean
   /** Index of the stop the playhead is at, or null when the whole year is shown. */
@@ -57,9 +54,11 @@ export interface PlaybackView {
   hold: React.RefObject<number>
 }
 
-export default function TourMap3D({ venues, yearShows, playback, controls }: {
+export default function TourMap3D({ venues, venuesById, tour, reducedMotion, playback, controls }: {
   venues: TourVenue[]
-  yearShows: TourShow[]
+  venuesById: Map<string, TourVenue>
+  tour: TourYear
+  reducedMotion: boolean
   playback: PlaybackView
   /** Year control (top-left corner) and playback buttons (top-right), drawn over the map. */
   controls: { left: React.ReactNode; right: React.ReactNode }
@@ -70,7 +69,6 @@ export default function TourMap3D({ venues, yearShows, playback, controls }: {
   const [rigReady, setRigReady] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const [aspect, setAspect] = useState(1.6)
-  const reducedMotion = usePrefersReducedMotion()
   const labelLayer = useRef<HTMLDivElement>(null)
   const labelNodes = useRef(new Map<string, HTMLSpanElement>())
   const leftCol = useRef<HTMLDivElement>(null)
@@ -119,7 +117,7 @@ export default function TourMap3D({ venues, yearShows, playback, controls }: {
     return () => ro.disconnect()
   }, [status])
 
-  const stops = useMemo(() => groupRuns(yearShows), [yearShows])
+  const { stops, legs, timeline } = tour
   // During playback only the stops reached so far get pins and labels.
   const counts = useMemo(() => {
     const m = new Map<string, number>()
@@ -128,7 +126,6 @@ export default function TourMap3D({ venues, yearShows, playback, controls }: {
     return m
   }, [stops, playback.stop])
   const arcs = useMemo(() => (geo ? buildArcs(stops, geo.venues) : null), [geo, stops])
-  const venuesById = useMemo(() => new Map(venues.map(v => [v.id, v])), [venues])
   const labels = useMemo(
     () => (geo ? buildLabels(counts, venuesById, geo.venues) : []),
     [geo, counts, venuesById],
@@ -182,7 +179,6 @@ export default function TourMap3D({ venues, yearShows, playback, controls }: {
     return frameNorthUp(home.map(v => geo.venues[v.id]), home.map(v => geo.north[v.id] ?? 0), aspect)
   }, [geo, venues, aspect])
 
-  const legs = useMemo(() => buildLegs(stops, venuesById), [stops, venuesById])
   const yearView = useMemo(() => {
     if (!geo || !arcs || !overview) return null
     const regionAt: Region[] = []
@@ -222,7 +218,7 @@ export default function TourMap3D({ venues, yearShows, playback, controls }: {
   }, [geo, arcs, overview, legs, stops, aspect, venuesById])
   const [view, setView] = useState<ViewKey>('home')
 
-  const yearKey = yearShows[0]?.date.slice(0, 4) ?? ''
+  const yearKey = String(tour.year)
   useEffect(() => { setSelected(null) }, [yearKey])
   // The popover becomes visible on the next drawn frame, once it has been placed; hidden elements can't take focus.
   useEffect(() => {
@@ -305,8 +301,8 @@ export default function TourMap3D({ venues, yearShows, playback, controls }: {
         <Land land={geo.land} borders={geo.borders} states={geo.states} />
         <VenueDots venues={venues} positions={geo.venues} counts={counts} precision="venue" color="#a8391f" />
         <VenueDots venues={venues} positions={geo.venues} counts={counts} precision="city" color="#2c4a6a" />
-        <Arcs arcs={arcs} timeline={playback.timeline} playhead={playback.playhead} />
-        <Playhead stops={stops} arcs={arcs} timeline={playback.timeline} playhead={playback.playhead} reducedMotion={reducedMotion} />
+        <Arcs arcs={arcs} timeline={timeline} playhead={playback.playhead} />
+        <Playhead stops={stops} arcs={arcs} timeline={timeline} playhead={playback.playhead} reducedMotion={reducedMotion} />
         <Ticker active={playback.playing} nudge={playback.stop} />
         <LabelDriver labels={labels} nodes={labelNodes} layer={labelLayer} avoid={avoid} maxDistance={overview.distance * LABEL_ZOOM} />
         <HoverMarker point={hoveredLabel ? [hoveredLabel.x, hoveredLabel.z] : null} />
@@ -370,7 +366,7 @@ export default function TourMap3D({ venues, yearShows, playback, controls }: {
           ref={popRef}
           venueIds={[...new Set(selectedLabels.flatMap(l => l.venueIds))]}
           venuesById={venuesById}
-          yearShows={yearShows}
+          yearShows={tour.shows}
           onClose={closePopover}
         />
       )}

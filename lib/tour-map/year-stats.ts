@@ -7,9 +7,8 @@ export function showsForYear(shows: TourShow[], year: number): TourShow[] {
   return shows.filter(s => s.date.startsWith(prefix))
 }
 
-export function computeYearStats(year: number, yearShows: TourShow[], venuesById: Map<string, TourVenue>): YearStats {
+export function computeYearStats(year: number, yearShows: TourShow[], venuesById: Map<string, TourVenue>, stops = groupRuns(yearShows)): YearStats {
   let miles = 0
-  const stops = groupRuns(yearShows)
   for (let i = 1; i < stops.length; i++) {
     const a = venuesById.get(stops[i - 1].venueId)
     const b = venuesById.get(stops[i].venueId)

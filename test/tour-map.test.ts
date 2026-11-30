@@ -6,6 +6,7 @@ import { haversineMiles } from '@/lib/tour-map/distance'
 import { groupRuns } from '@/lib/tour-map/group-runs'
 import { computeYearStats, showsForYear } from '@/lib/tour-map/year-stats'
 import { buildLegs, coreIndices, planShots, viewOptions, type Leg } from '@/lib/tour-map/legs'
+import { buildYear } from '@/lib/tour-map/year'
 import overrides from '@/lib/tour-map/venue-overrides.json'
 import aliases from '@/lib/tour-map/venue-aliases.json'
 import type { RawSetlist, TourShow, TourVenue, VenueAlias, VenueOverride } from '@/lib/tour-map/types'
@@ -147,6 +148,16 @@ describe('tour map data against the setlist cache', () => {
     const stops = groupRuns(showsForYear(data.shows, year))
     return { stops, legs: buildLegs(stops, byId) }
   }
+
+  it('builds a year once: shows, runs, legs, timeline and stats agree', () => {
+    const y = buildYear(data.shows, byId, 1972, false)
+    expect(y.shows).toHaveLength(86)
+    expect(y.stats.shows).toBe(86)
+    expect(y.stops.reduce((n, s) => n + s.dates.length, 0)).toBe(86)
+    expect(y.legs.map(l => l.region)).toEqual(['home', 'europe', 'home'])
+    expect(y.timeline.entries).toHaveLength(y.stops.length)
+    expect(y.stats.miles).toBe(computeYearStats(1972, y.shows, byId).miles)
+  })
 
   it('splits 1972 into home, Europe and home again', () => {
     const { legs } = legsFor(1972)

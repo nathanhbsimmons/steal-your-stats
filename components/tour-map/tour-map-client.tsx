@@ -3,11 +3,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { FIRST_YEAR, LAST_YEAR } from '@/lib/tour-map/build-data'
-import { computeYearStats, showsForYear } from '@/lib/tour-map/year-stats'
 import { shortDate } from '@/lib/utils'
-import { groupRuns } from '@/lib/tour-map/group-runs'
-import { buildTimeline, locate } from '@/lib/tour-map/playback'
-import { buildLegs } from '@/lib/tour-map/legs'
+import { locate } from '@/lib/tour-map/playback'
+import { buildYear } from '@/lib/tour-map/year'
 import type { TourMapData } from '@/lib/tour-map/types'
 import { TourTable } from './tour-table'
 import { usePrefersReducedMotion } from './use-reduced-motion'
@@ -22,12 +20,9 @@ const SPEEDS = [1, 2, 4] as const
 export function TourMapClient({ data }: { data: TourMapData }) {
   const [year, setYear] = useState(1972)
   const venuesById = useMemo(() => new Map(data.venues.map(v => [v.id, v])), [data.venues])
-  const yearShows = useMemo(() => showsForYear(data.shows, year), [data.shows, year])
-  const stats = useMemo(() => computeYearStats(year, yearShows, venuesById), [year, yearShows, venuesById])
   const reducedMotion = usePrefersReducedMotion()
-
-  const stops = useMemo(() => groupRuns(yearShows), [yearShows])
-  const timeline = useMemo(() => buildTimeline(stops, venuesById, reducedMotion), [stops, venuesById, reducedMotion])
+  const tour = useMemo(() => buildYear(data.shows, venuesById, year, reducedMotion), [data.shows, venuesById, year, reducedMotion])
+  const { shows: yearShows, stats, stops, legs, timeline } = tour
   const playhead = useRef<number | null>(null)
   const hold = useRef(0)
   const [stop, setStop] = useState<number | null>(null)
@@ -122,7 +117,6 @@ export function TourMapClient({ data }: { data: TourMapData }) {
     setYear(value)
   }
 
-  const legs = useMemo(() => buildLegs(stops, venuesById), [stops, venuesById])
   const current = stop !== null ? stops[stop] : undefined
   const currentVenue = current ? venuesById.get(current.venueId) : undefined
   const showsSoFar = stop !== null ? stops.slice(0, stop + 1).reduce((n, s) => n + s.dates.length, 0) : 0
@@ -214,8 +208,10 @@ export function TourMapClient({ data }: { data: TourMapData }) {
       <div ref={mapBox} className="tour-map-box">
         <TourMap3D
           venues={data.venues}
-          yearShows={yearShows}
-          playback={{ timeline, playhead, playing, stop, caption, onWholeYear: showWholeYear, hold }}
+          venuesById={venuesById}
+          tour={tour}
+          reducedMotion={reducedMotion}
+          playback={{ playhead, playing, stop, caption, onWholeYear: showWholeYear, hold }}
           controls={{ left: yearControl, right: playControls }}
         />
       </div>
