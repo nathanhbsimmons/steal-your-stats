@@ -5,7 +5,7 @@ import { buildTourMapData, MissingCoordsError } from '@/lib/tour-map/build-data'
 import { haversineMiles } from '@/lib/tour-map/distance'
 import { groupRuns } from '@/lib/tour-map/group-runs'
 import { computeYearStats, showsForYear } from '@/lib/tour-map/year-stats'
-import { buildLegs, coreIndices, planShots, type Leg } from '@/lib/tour-map/legs'
+import { buildLegs, coreIndices, planShots, viewOptions, type Leg } from '@/lib/tour-map/legs'
 import overrides from '@/lib/tour-map/venue-overrides.json'
 import aliases from '@/lib/tour-map/venue-aliases.json'
 import type { RawSetlist, TourShow, TourVenue, VenueAlias, VenueOverride } from '@/lib/tour-map/types'
@@ -202,5 +202,31 @@ describe('planShots', () => {
   it('folds a brief return to the core between two wide stretches into one wide shot', () => {
     const inCore = (i: number) => i === 2
     expect(planShots([leg('home', 0, 4)], inCore)).toEqual([{ key: 'wide', from: 0, to: 4 }])
+  })
+})
+
+describe('viewOptions', () => {
+  const leg = (region: Leg['region'], label = ''): Leg => ({ region, from: 0, to: 0, label })
+
+  it('offers only the main area when nothing lies beyond it', () => {
+    expect(viewOptions([leg('home')], 'North America', false)).toEqual([{ key: 'home', label: 'North America' }])
+  })
+
+  it('calls the wider home framing "Whole year" when a local year has no away legs', () => {
+    expect(viewOptions([leg('home')], 'Around San Francisco', true).map(o => o.label)).toEqual(['Around San Francisco', 'Whole year'])
+  })
+
+  it('offers all of North America beside a local main area with away legs', () => {
+    const labels = viewOptions([leg('home'), leg('hawaii', 'Hawaii · Jan')], 'Around San Francisco', true).map(o => o.label)
+    expect(labels).toEqual(['Around San Francisco', 'All of North America', 'Whole year', 'Hawaii · Jan'])
+  })
+
+  it('adds the whole year and each away leg, keyed by leg index', () => {
+    const opts = viewOptions([leg('home'), leg('europe', 'Europe · Apr–May'), leg('home')], 'North America', false)
+    expect(opts).toEqual([
+      { key: 'home', label: 'North America' },
+      { key: 'all', label: 'Whole year' },
+      { key: 'leg:1', label: 'Europe · Apr–May' },
+    ])
   })
 })

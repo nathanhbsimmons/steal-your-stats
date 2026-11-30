@@ -10,7 +10,7 @@ async function openTourMap(page: Page) {
 }
 
 async function waitForMap(page: Page) {
-  await expect(page.locator('.tour-chips')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.tour-panel')).toBeVisible({ timeout: 20_000 })
 }
 
 // Pins have no DOM of their own; once zoomed in, each visible label sits 7px right of its pin.
@@ -38,8 +38,25 @@ test.describe('Tour map', () => {
     await openTourMap(page)
     await waitForMap(page)
     await expect(page.locator('.tour-stats')).toContainText('86')
-    await expect(page.getByRole('button', { name: 'Europe · Apr–May' })).toBeVisible()
+    const view = page.getByRole('combobox', { name: 'View' })
+    await expect(view).toHaveValue('home')
+    await expect(view.locator('option')).toHaveText(['North America', 'Whole year', 'Europe · Apr–May'])
     await expect(page.locator('#tour-shows tbody tr')).toHaveCount(86)
+  })
+
+  test('the View menu names a local main area and flies to it', async ({ page }) => {
+    await openTourMap(page)
+    await waitForMap(page)
+    await page.locator('#tour-year').fill('1966')
+    const view = page.getByRole('combobox', { name: 'View' })
+    await expect(view.locator('option').first()).toHaveText('Around San Francisco')
+    await view.selectOption({ label: 'Whole year' })
+    await expect(view).toHaveValue('wide')
+    // Changing year goes back to the main area; a year with nothing beyond it has no menu at all.
+    await page.locator('#tour-year').fill('1970')
+    await expect(view).toHaveValue('home')
+    await page.locator('#tour-year').fill('1967')
+    await expect(view).toHaveCount(0)
   })
 
   test('year slider works from the keyboard', async ({ page }) => {
@@ -59,10 +76,19 @@ test.describe('Tour map', () => {
     await page.keyboard.press('Space')
     await expect(page.getByRole('button', { name: 'Resume 1972 tour' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Show whole year' }).click()
+    await page.getByRole('button', { name: 'End playback' }).click()
     await page.getByRole('button', { name: 'Next stop' }).click()
     await expect(page.locator('p.sr-only[aria-live="polite"]')).toHaveText(/^Stop 1 of \d+: .+, Jan \d+$/)
     await expect(page.locator('.tour-caption')).toContainText('show 1 of 86')
+  })
+
+  test('pressing Play brings the whole map into view', async ({ page }) => {
+    await openTourMap(page)
+    await waitForMap(page)
+    await page.locator('#tour-shows').scrollIntoViewIfNeeded()
+    await expect(page.locator('.tour-map-box')).not.toBeInViewport({ ratio: 1 })
+    await page.getByRole('button', { name: 'Play 1972 tour' }).click()
+    await expect(page.locator('.tour-map-box')).toBeInViewport({ ratio: 1 })
   })
 
   test('reduced motion steps without animating and stops at the end of the year', async ({ page }) => {
@@ -91,6 +117,8 @@ test.describe('Tour map', () => {
     await expect(page.getByText('This browser can’t show the 3D map. The table below has every show.')).toBeVisible()
     await expect(page.locator('canvas')).toHaveCount(0)
     await expect(page.locator('#tour-shows tbody tr')).toHaveCount(86)
+    await page.locator('#tour-year').fill('1977')
+    await expect(page.getByRole('heading', { name: /On the road, 1977/ })).toBeVisible()
   })
 
   test('tapping a pin opens a popover whose dates link to show pages', async ({ page }) => {

@@ -32,6 +32,7 @@ export function TourMapClient({ data }: { data: TourMapData }) {
   const [stop, setStop] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1)
+  const mapBox = useRef<HTMLDivElement>(null)
 
   const seek = useCallback((t: number | null) => {
     playhead.current = t
@@ -81,7 +82,9 @@ export function TourMapClient({ data }: { data: TourMapData }) {
     }
     if (playhead.current === null || playhead.current >= timeline.total) seek(0)
     setPlaying(true)
-  }, [stops.length, playing, timeline.total, seek])
+    // Bring the whole map into view; scroll-margin on the box keeps it clear of the player bar.
+    mapBox.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' })
+  }, [stops.length, playing, timeline.total, seek, reducedMotion])
 
   // Space plays and pauses, unless the keypress belongs to something else: typing, or a focused
   // button or link (Space activates those). The year slider ignores Space, so it is allowed through.
@@ -135,52 +138,65 @@ export function TourMapClient({ data }: { data: TourMapData }) {
     </>
   ) : null
 
+  const yearControl = (
+    <div className="tour-year" title="Drag, or use ← and → once focused, to change the year">
+      <label htmlFor="tour-year">Year</label>
+      <input
+        id="tour-year"
+        type="range"
+        min={FIRST_YEAR}
+        max={LAST_YEAR}
+        step={1}
+        value={year}
+        onChange={e => onYearInput(Number(e.target.value))}
+        aria-valuetext={`${year}, ${stats.shows} shows`}
+      />
+      <span className="tour-year-val" aria-hidden="true">{year}</span>
+    </div>
+  )
+
+  const playControls = (
+    <div className="tour-play" role="group" aria-label="Playback">
+      <button type="button" className="tour-btn" onClick={() => step(-1)} aria-label="Previous stop" title="Previous stop" disabled={!stops.length}>‹</button>
+      <button
+        type="button"
+        className="tour-btn main"
+        onClick={togglePlay}
+        aria-label={playing ? 'Pause tour' : `${stop === null ? 'Play' : 'Resume'} ${year} tour`}
+        aria-keyshortcuts="Space"
+        title={playing ? 'Pause (Space)' : `Play the ${year} tour show by show (Space)`}
+        disabled={!stops.length}
+      >
+        {playing ? 'Pause' : stop === null ? 'Play' : 'Resume'}
+      </button>
+      <button type="button" className="tour-btn" onClick={() => step(1)} aria-label="Next stop" title="Next stop" disabled={!stops.length}>›</button>
+      <button
+        type="button"
+        className="tour-btn"
+        onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}
+        aria-label={`Playback speed ${speed} times`}
+        title="Playback speed: click to switch between 1×, 2× and 4×"
+      >
+        {speed}×
+      </button>
+    </div>
+  )
+
   return (
     <>
       <div className="tour-head">
         <h2>On the road, <span className="italic">{year}.</span></h2>
+        <p className="tour-about">
+          <span>The Grateful Dead’s complete touring route, one year at a time.</span>
+          <span>
+            Press <strong>Play</strong> to watch it unfold or click a pin for its shows; drag to move, scroll or pinch
+            to zoom, right-drag to tilt.
+          </span>
+        </p>
         <dl className="tour-stats" aria-live="polite">
           <div><dt>Shows</dt><dd>{stats.shows}</dd></div>
           <div><dt>Miles (approx.)</dt><dd>{stats.miles.toLocaleString()}</dd></div>
         </dl>
-        <div className="tour-year">
-          <div className="tour-year-slider">
-            <label htmlFor="tour-year">Year</label>
-            <input
-              id="tour-year"
-              type="range"
-              min={FIRST_YEAR}
-              max={LAST_YEAR}
-              step={1}
-              value={year}
-              onChange={e => onYearInput(Number(e.target.value))}
-              aria-valuetext={`${year}, ${stats.shows} shows`}
-            />
-          </div>
-          <div className="tour-play" role="group" aria-label="Playback">
-            <button type="button" className="tour-btn" onClick={() => step(-1)} aria-label="Previous stop" disabled={!stops.length}>‹</button>
-            <button
-              type="button"
-              className="tour-btn main"
-              onClick={togglePlay}
-              aria-label={playing ? 'Pause tour' : `${stop === null ? 'Play' : 'Resume'} ${year} tour`}
-              aria-keyshortcuts="Space"
-              title="Play or pause (Space)"
-              disabled={!stops.length}
-            >
-              {playing ? 'Pause' : stop === null ? 'Play' : 'Resume'}
-            </button>
-            <button type="button" className="tour-btn" onClick={() => step(1)} aria-label="Next stop" disabled={!stops.length}>›</button>
-            <button
-              type="button"
-              className="tour-btn"
-              onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}
-              aria-label={`Playback speed ${speed} times`}
-            >
-              {speed}×
-            </button>
-          </div>
-        </div>
       </div>
 
       {/* While playing, announce each leg as it begins rather than every stop; when paused or stepping, the stop. */}
@@ -194,11 +210,12 @@ export function TourMapClient({ data }: { data: TourMapData }) {
 
       <a className="tour-skip" href="#tour-shows">Skip the map to the list of {year} shows</a>
 
-      <div style={{ height: 'clamp(360px, 74vh, 820px)', border: '1px solid var(--rule)', margin: '0 0 16px', touchAction: 'none' }}>
+      <div ref={mapBox} className="tour-map-box">
         <TourMap3D
           venues={data.venues}
           yearShows={yearShows}
           playback={{ timeline, playhead, playing, stop, caption, onWholeYear: showWholeYear, hold }}
+          controls={{ left: yearControl, right: playControls }}
         />
       </div>
 

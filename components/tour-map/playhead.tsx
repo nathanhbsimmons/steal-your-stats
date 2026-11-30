@@ -88,3 +88,30 @@ export function Ticker({ active, nudge }: { active: boolean; nudge: unknown }) {
   React.useEffect(() => { invalidate() }, [active, nudge, invalidate])
   return null
 }
+
+const HOVER_RADIUS = 6.5
+
+/** Highlight ring around the pin under the pointer, so it reads as something to click. */
+export function HoverMarker({ point }: { point: [number, number] | null }) {
+  const ring = useRef<THREE.Mesh>(null)
+  const controls = useThree(s => s.controls) as unknown as CameraControls | null
+  const invalidate = useThree(s => s.invalidate)
+  const target = useMemo(() => new THREE.Vector3(), [])
+  React.useEffect(() => { invalidate() }, [point, invalidate])
+
+  useFrame(({ camera }) => {
+    const mesh = ring.current
+    if (!mesh) return
+    mesh.visible = !!point
+    if (!point) return
+    if (controls) controls.getTarget(target)
+    mesh.position.set(point[0], 0.12, point[1])
+    mesh.scale.setScalar((camera.position.distanceTo(target) / REF_DISTANCE) * HOVER_RADIUS)
+  })
+
+  return (
+    <mesh ref={ring} geometry={ringGeometry} renderOrder={3} visible={false}>
+      <meshBasicMaterial color="#a8391f" transparent opacity={0.9} depthTest={false} depthWrite={false} />
+    </mesh>
+  )
+}

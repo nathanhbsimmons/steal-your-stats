@@ -122,3 +122,24 @@ export function planShots(legs: Leg[], inCore: (stop: number) => boolean): Shot[
   }
   return shots
 }
+
+export type ViewKey = ShotKey | 'all'
+
+export interface ViewOption {
+  key: ViewKey
+  label: string
+}
+
+/**
+ * Camera views offered for a year: the main area first (the default), then wider framings, then each
+ * away leg. `offerWide` adds all of North America; worth it only when the main area is local (the Bay
+ * in 1966), since a continent-wide main area differs from it by a stop or two.
+ */
+export function viewOptions(legs: Leg[], homeLabel: string, offerWide: boolean): ViewOption[] {
+  const away = legs.map((leg, i) => ({ leg, i })).filter(({ leg }) => leg.region !== 'home')
+  const options: ViewOption[] = [{ key: 'home', label: homeLabel }]
+  if (offerWide) options.push({ key: 'wide', label: away.length ? 'All of North America' : 'Whole year' })
+  if (away.length) options.push({ key: 'all', label: 'Whole year' })
+  for (const { leg, i } of away) options.push({ key: `leg:${i}`, label: leg.label })
+  return options
+}

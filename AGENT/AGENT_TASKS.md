@@ -63,7 +63,8 @@
 - Milestone 4 (done): per-year framing on the core 85% of home shows (1966 frames the Bay), away-leg chips, playback camera follows legs with the clock held during flights; header trimmed to shows + miles
 - Milestone 5 (done): hover tooltip, click/tap popover per map spot (all venues there, year's shows linking to /show/[date], city-level venues flagged), screen-space picking with bigger touch radius, Esc/close/empty-click dismiss
 - Milestone 6 (done): Space to play/pause, leg-level announcements while playing, skip link to show list, reduced motion stops at year end, runs split when the same venue recurs >3 days apart, `tests/e2e/tour-map.spec.ts` (7 specs)
-- Next: milestone 7 — ledger polish, 3D chunk under 250 KB gz, production scrub perf
+- Milestone 7 (polish done): controls moved onto the map (year + View menu top-left, playback top-right), header how-to blurb, hover highlight + click hint, Play scrolls the map into view; production scrub 60 fps desktop / 59 fps phone at 4× CPU
+- Open: lazy 3D chunk is 265 KB gz / 218 KB br (r3f registers all of three, blocking tree-shaking); route first-load is 189 KB vs 187 KB elsewhere. Awaiting user call on budget vs dropping r3f
 
 ## Backlog
 
