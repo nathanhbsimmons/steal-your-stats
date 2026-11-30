@@ -14,9 +14,10 @@ const CHAPTERS = [
   { id: 'members', num: 'V',    label: 'Band Members', href: '/artists', badge: null },
   { id: 'venues',  num: 'VI',   label: 'Venues',       href: '/venues',  badge: null },
   { id: 'shows',   num: 'VII',  label: 'Shows',        href: '/shows',   badge: null },
-  { id: 'eras',    num: 'VIII', label: 'Eras',         href: '/eras',    badge: null },
-  { id: 'stats',   num: 'IX',   label: 'Stats',        href: '/stats',   badge: null },
-  { id: 'export',  num: 'X',    label: 'Export',       href: '/export',  badge: null },
+  { id: 'tour-map', num: 'VIII', label: 'Tour Map',    href: '/tour-map', badge: null },
+  { id: 'eras',    num: 'IX',   label: 'Eras',         href: '/eras',    badge: null },
+  { id: 'stats',   num: 'X',    label: 'Stats',        href: '/stats',   badge: null },
+  { id: 'export',  num: 'XI',   label: 'Export',       href: '/export',  badge: null },
 ]
 
 export function getActiveId(pathname: string): string {
@@ -27,6 +28,7 @@ export function getActiveId(pathname: string): string {
   if (pathname.startsWith('/artists')) return 'members'
   if (pathname.startsWith('/venues')) return 'venues'
   if (pathname.startsWith('/shows')) return 'shows'
+  if (pathname.startsWith('/tour-map')) return 'tour-map'
   if (pathname.startsWith('/eras')) return 'eras'
   if (pathname.startsWith('/stats')) return 'stats'
   if (pathname.startsWith('/export')) return 'export'

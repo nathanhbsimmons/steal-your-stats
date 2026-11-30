@@ -51,6 +51,22 @@
 - **Guardrails (this task):** `eslint-plugin-jsx-a11y` (`recommended` + 6 rules ratcheted to `error`) wired into `eslint.config.mjs` via the existing `FlatCompat` pattern, with a scoped override for verified-unmounted legacy files (`components/glass/*`, `components/ui/audio-player-dock.tsx`, `components/ui/queue.tsx`, `components/ui/versions-table.tsx`); remaining live-code stragglers fixed (home page track rows, show detail track rows, member bar chart, mobile position search, stats combobox option, styleguide demo links, song versions table header)
 - **Added:** `tests/e2e/a11y-keyboard.spec.ts` — keyboard smoke suite covering seek bar/volume slider arrow-key scrubbing, queue toggle focus management, queue row selection and remove-button labeling, keyboard show-row navigation on `/shows/[year]`, and a chapter-nav `<Link>` regression guard
 
+## In Progress
+
+### Task — Tour Map (`feat/tour-map`)
+- 3D tour map at `/tour-map`: arcs show→show, year slider 1965–1995, camera flights for overseas legs
+- Milestone 1 (done): data layer `lib/tour-map/`, Bay Area venue overrides + review CSV (`node scripts/audit-tour-map.mjs`), table view
+- Milestone 2 (done): r3f map, dots, arcs, controls, test flight. Checkpoint passed: conic + north-up camera, r3f kept
+- After checkpoint: compact header, shorter USA→Europe flight, detailed coastlines (lazy `/tour-map/geo/[projection]/detail`), city/venue labels when zoomed in
+- Mobile: design and build a phone view later, but add no tab or entry point in `MobileShell` until the user picks where it lives
+- Milestone 3 (done): show-by-show playback with fading trail, rolls into next year, speed 1×/2×/4×, step, run pulses, caption, first–last stat
+- Milestone 4 (done): per-year framing on the core 85% of home shows (1966 frames the Bay), away-leg chips, playback camera follows legs with the clock held during flights; header trimmed to shows + miles
+- Milestone 5 (done): hover tooltip, click/tap popover per map spot (all venues there, year's shows linking to /show/[date], city-level venues flagged), screen-space picking with bigger touch radius, Esc/close/empty-click dismiss
+- Milestone 6 (done): Space to play/pause, leg-level announcements while playing, skip link to show list, reduced motion stops at year end, runs split when the same venue recurs >3 days apart, `tests/e2e/tour-map.spec.ts` (7 specs)
+- Milestone 7 (polish done): controls moved onto the map (year + View menu top-left, playback top-right), header how-to blurb, hover highlight + click hint, Play scrolls the map into view; production scrub 60 fps desktop / 59 fps phone at 4× CPU
+- Bundle: lazy 3D chunk 265 KB gz / 218 KB br (r3f registers all of three, so no tree-shaking); route first-load 189 KB vs 187 KB elsewhere. User accepted this on 2026-11-29 (budget counts first-load JS / brotli transfer)
+- Left for the user: real-phone check; 14 unverified rows in `lib/tour-map/venue-review.csv`; Stockton Ballroom coords; where the phone view lives (no mobile entry point yet)
+
 ## Backlog
 
 ### Task 11 — Track Metadata Enrichment
