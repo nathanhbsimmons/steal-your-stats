@@ -3,8 +3,8 @@
 import React, { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import type { CameraControls } from '@react-three/drei'
 import { placeLabels, type MapLabel, type Rect } from '@/lib/tour-map/labels'
+import { toScreen, useViewDistance } from './view-scale'
 
 const OFFSET_X = 7
 
@@ -20,9 +20,8 @@ export function LabelDriver({ labels, nodes, layer, avoid, maxDistance }: {
   avoid: React.RefObject<HTMLElement | null>[]
   maxDistance: number
 }) {
-  const controls = useThree(s => s.controls) as unknown as CameraControls | null
+  const viewDistance = useViewDistance()
   const invalidate = useThree(s => s.invalidate)
-  const target = useMemo(() => new THREE.Vector3(), [])
   const v = useMemo(() => new THREE.Vector3(), [])
 
   useEffect(() => { invalidate() }, [labels, maxDistance, invalidate])
@@ -30,8 +29,7 @@ export function LabelDriver({ labels, nodes, layer, avoid, maxDistance }: {
   useFrame(({ camera, size }) => {
     const el = layer.current
     if (!el) return
-    if (controls) controls.getTarget(target)
-    const show = camera.position.distanceTo(target) < maxDistance
+    const show = viewDistance(camera) < maxDistance
     el.dataset.show = String(show)
     if (!show) return
 
@@ -41,9 +39,10 @@ export function LabelDriver({ labels, nodes, layer, avoid, maxDistance }: {
       if (!span) return null
       v.set(l.x, 0, l.z).project(camera)
       if (v.z > 1) return null
-      const x = ((v.x + 1) / 2) * size.width + OFFSET_X
+      const s = toScreen(v, size)
+      const x = s.x + OFFSET_X
       const h = span.offsetHeight
-      const y = ((1 - v.y) / 2) * size.height - h / 2
+      const y = s.y - h / 2
       const w = span.offsetWidth
       if (x > size.width || x + w < 0 || y > size.height || y + h < 0) return null
       return { x, y, w, h }
@@ -80,7 +79,7 @@ export function ProbeDriver({ probe }: { probe: React.RefObject<ScreenProbe | nu
       project(x, z) {
         v.set(x, 0, z).project(camera)
         if (v.z > 1) return null
-        return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height }
+        return toScreen(v, size)
       },
     }
   }, [camera, size, v, probe])
@@ -110,8 +109,7 @@ export function AnchorDriver({ items }: { items: Anchored[] }) {
         continue
       }
       v.set(point[0], 0, point[1]).project(camera)
-      const sx = ((v.x + 1) / 2) * size.width
-      const sy = ((1 - v.y) / 2) * size.height
+      const { x: sx, y: sy } = toScreen(v, size)
       const w = node.offsetWidth
       const h = node.offsetHeight
       const off = v.z > 1 || sx < 0 || sx > size.width || sy < 0 || sy > size.height

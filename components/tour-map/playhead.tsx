@@ -1,14 +1,13 @@
 'use client'
 
-import React, { useMemo, useRef } from 'react'
+import React, { useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import type { CameraControls } from '@react-three/drei'
 import { arcPoint, type ArcGeometry } from '@/lib/tour-map/arcs'
 import { locate, type Timeline } from '@/lib/tour-map/playback'
 import type { TourStop } from '@/lib/tour-map/types'
+import { REF_DISTANCE, useViewDistance } from './view-scale'
 
-const REF_DISTANCE = 600
 const TIP_RADIUS = 3.2
 const RING_RADIUS = 4
 
@@ -28,8 +27,7 @@ export function Playhead({ stops, arcs, timeline, playhead, reducedMotion }: {
 }) {
   const tip = useRef<THREE.Mesh>(null)
   const ring = useRef<THREE.Mesh>(null)
-  const controls = useThree(s => s.controls) as unknown as CameraControls | null
-  const target = useMemo(() => new THREE.Vector3(), [])
+  const viewDistance = useViewDistance()
 
   useFrame(({ camera }) => {
     const t = playhead.current
@@ -43,8 +41,7 @@ export function Playhead({ stops, arcs, timeline, playhead, reducedMotion }: {
       ringMesh.visible = false
       return
     }
-    if (controls) controls.getTarget(target)
-    const k = camera.position.distanceTo(target) / REF_DISTANCE
+    const k = viewDistance(camera) / REF_DISTANCE
 
     const from = at.index > 0 ? arcs.anchors[at.index - 1] : null
     const p = from && at.hop < 1 ? arcPoint(from, here, at.hop) : [here[0], 0, here[1]]
@@ -94,9 +91,8 @@ const HOVER_RADIUS = 6.5
 /** Highlight ring around the pin under the pointer, so it reads as something to click. */
 export function HoverMarker({ point }: { point: [number, number] | null }) {
   const ring = useRef<THREE.Mesh>(null)
-  const controls = useThree(s => s.controls) as unknown as CameraControls | null
+  const viewDistance = useViewDistance()
   const invalidate = useThree(s => s.invalidate)
-  const target = useMemo(() => new THREE.Vector3(), [])
   React.useEffect(() => { invalidate() }, [point, invalidate])
 
   useFrame(({ camera }) => {
@@ -104,9 +100,8 @@ export function HoverMarker({ point }: { point: [number, number] | null }) {
     if (!mesh) return
     mesh.visible = !!point
     if (!point) return
-    if (controls) controls.getTarget(target)
     mesh.position.set(point[0], 0.12, point[1])
-    mesh.scale.setScalar((camera.position.distanceTo(target) / REF_DISTANCE) * HOVER_RADIUS)
+    mesh.scale.setScalar((viewDistance(camera) / REF_DISTANCE) * HOVER_RADIUS)
   })
 
   return (

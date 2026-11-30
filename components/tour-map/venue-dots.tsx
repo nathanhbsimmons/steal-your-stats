@@ -3,12 +3,11 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import type { CameraControls } from '@react-three/drei'
 import type { Positions, TourVenue } from '@/lib/tour-map/types'
+import { REF_DISTANCE, useViewDistance } from './view-scale'
 
 // Dots keep a roughly constant on-screen size: radius scales with camera distance.
 const PIXEL_RADIUS_AT_REF = 2.4
-const REF_DISTANCE = 600
 
 interface Props {
   venues: TourVenue[]
@@ -25,9 +24,8 @@ export function VenueDots({ venues, positions, counts, precision, color }: Props
   const mesh = useRef<THREE.InstancedMesh>(null)
   const list = useMemo(() => venues.filter(v => v.precision === precision && positions[v.id]), [venues, positions, precision])
   const lastDistance = useRef(-1)
-  const controls = useThree(s => s.controls) as unknown as CameraControls | null
+  const viewDistance = useViewDistance()
   const invalidate = useThree(s => s.invalidate)
-  const target = useMemo(() => new THREE.Vector3(), [])
   const m = useMemo(() => new THREE.Matrix4(), [])
   const q = useMemo(() => new THREE.Quaternion(), [])
 
@@ -52,8 +50,7 @@ export function VenueDots({ venues, positions, counts, precision, color }: Props
   }, [list, counts])
 
   useFrame(({ camera }) => {
-    if (controls) controls.getTarget(target)
-    const d = camera.position.distanceTo(target)
+    const d = viewDistance(camera)
     if (Math.abs(d - lastDistance.current) / d > 0.01) {
       lastDistance.current = d
       layout(d)
