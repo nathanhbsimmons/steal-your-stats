@@ -1,6 +1,4 @@
-import type { TourVenue } from './types'
-import type { Positions } from './arcs'
-import { toWorld } from './arcs'
+import type { Positions, TourVenue } from './types'
 
 export interface MapLabel {
   key: string
@@ -23,7 +21,7 @@ export interface Rect {
  * One label per map point for the year's venues, busiest first.
  * City-level stacks are named by city; hand-placed venue pins by venue, since several share a city.
  */
-export function buildLabels(counts: Map<string, number>, venuesById: Map<string, TourVenue>, positions: Positions, width: number, height: number): MapLabel[] {
+export function buildLabels(counts: Map<string, number>, venuesById: Map<string, TourVenue>, positions: Positions): MapLabel[] {
   const byPoint = new Map<string, MapLabel & { top: number }>()
   for (const [id, n] of counts) {
     const v = venuesById.get(id)
@@ -41,7 +39,7 @@ export function buildLabels(counts: Map<string, number>, venuesById: Map<string,
       }
       continue
     }
-    const [x, z] = toWorld(p, width, height)
+    const [x, z] = p
     byPoint.set(key, { key, text, x, z, weight: n, top: n, venueIds: [id] })
   }
   return [...byPoint.values()]

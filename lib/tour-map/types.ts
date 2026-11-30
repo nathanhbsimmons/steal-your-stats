@@ -33,6 +33,9 @@ export interface VenueAlias {
   reason: string
 }
 
+/** Map positions keyed by venue id, centred on the map (0,0 is the middle). */
+export type Positions = Record<string, [number, number]>
+
 export interface TourVenue {
   id: string
   name: string

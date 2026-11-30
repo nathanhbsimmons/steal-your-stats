@@ -5,7 +5,7 @@ import { feature, mesh } from 'topojson-client'
 import land50 from 'world-atlas/land-50m.json'
 import countries50 from 'world-atlas/countries-50m.json'
 import states10 from 'us-atlas/states-10m.json'
-import type { TourVenue } from './types'
+import type { Positions, TourVenue } from './types'
 
 export const PROJECTIONS = ['equal-earth', 'conic'] as const
 export type ProjectionId = (typeof PROJECTIONS)[number]
@@ -26,7 +26,8 @@ export interface TourGeo {
   land: number[][]
   borders: number[][]
   states: number[][]
-  venues: Record<string, [number, number]>
+  /** Centred on the map: x runs -width/2..width/2, y -height/2..height/2. Line layers use the same frame. */
+  venues: Positions
   /** Local north at each venue as an angle (radians) from map-up, so the camera can turn a region north-up. */
   north: Record<string, number>
 }
@@ -44,6 +45,8 @@ type Topology = Parameters<typeof mesh>[0]
 type MeshObject = NonNullable<Parameters<typeof mesh>[1]>
 
 const round = (n: number) => Math.round(n * 10) / 10
+
+interface Layers { land: number[][]; borders: number[][]; states: number[][] }
 
 function polylinesOf(object: Parameters<typeof geoStream>[0], projection: GeoProjection, minStep = MIN_STEP): number[][] {
   const lines: number[][] = []
@@ -70,6 +73,13 @@ function polylinesOf(object: Parameters<typeof geoStream>[0], projection: GeoPro
   flush()
   return lines
 }
+
+// Projection and clipping work in 0..MAP_WIDTH space; output is centred so clients use it as world x/z directly.
+const centreX = (x: number) => round(x - MAP_WIDTH / 2)
+const centreY = (y: number) => round(y - MAP_HEIGHT / 2)
+const centreLines = (lines: number[][]) => lines.map(l => l.map((n, i) => (i % 2 ? centreY(n) : centreX(n))))
+const centreLayers = ({ land, borders, states }: Layers): Layers =>
+  ({ land: centreLines(land), borders: centreLines(borders), states: centreLines(states) })
 
 /** Splits polylines at the mask edge, keeping the runs whose points are inside (or outside) it. */
 export function clipToMask(lines: number[][], inMask: (x: number, y: number) => boolean, keepInside: boolean): number[][] {
@@ -109,8 +119,6 @@ function fittedProjection(id: ProjectionId, venues: TourVenue[]): GeoProjection 
   return projection
 }
 
-interface Layers { land: number[][]; borders: number[][]; states: number[][] }
-
 function layersOf(land: Topology, countries: Topology, states: Topology, projection: GeoProjection, minStep: number): Layers {
   return {
     land: polylinesOf(feature(land, land.objects.land), projection, minStep),
@@ -134,7 +142,7 @@ export function buildTourGeo(id: ProjectionId, venues: TourVenue[]): TourGeo {
     const p = projection([v.lng, v.lat])
     const n = projection([v.lng, v.lat + 0.5])
     if (!p) continue
-    positions[v.id] = [round(p[0]), round(p[1])]
+    positions[v.id] = [centreX(round(p[0])), centreY(round(p[1]))]
     if (n) north[v.id] = Math.round(Math.atan2(n[0] - p[0], p[1] - n[1]) * 100) / 100
   }
 
@@ -142,7 +150,7 @@ export function buildTourGeo(id: ProjectionId, venues: TourVenue[]): TourGeo {
     projection: id,
     width: MAP_WIDTH,
     height: MAP_HEIGHT,
-    ...coarseLayers(projection),
+    ...centreLayers(coarseLayers(projection)),
     venues: positions,
     north,
   }
@@ -161,5 +169,5 @@ export function buildTourGeoDetail(id: ProjectionId, venues: TourVenue[]): TourG
     DETAIL_STEP,
   )
   const merge = (k: keyof Layers) => [...clipToMask(fine[k], inMask, true), ...clipToMask(coarse[k], inMask, false)]
-  return { projection: id, land: merge('land'), borders: merge('borders'), states: merge('states') }
+  return { projection: id, ...centreLayers({ land: merge('land'), borders: merge('borders'), states: merge('states') }) }
 }

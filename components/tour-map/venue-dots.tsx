@@ -4,8 +4,7 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { CameraControls } from '@react-three/drei'
-import type { TourVenue } from '@/lib/tour-map/types'
-import { toWorld, type Positions } from '@/lib/tour-map/arcs'
+import type { Positions, TourVenue } from '@/lib/tour-map/types'
 
 // Dots keep a roughly constant on-screen size: radius scales with camera distance.
 const PIXEL_RADIUS_AT_REF = 2.4
@@ -15,8 +14,6 @@ interface Props {
   venues: TourVenue[]
   positions: Positions
   counts: Map<string, number>
-  width: number
-  height: number
   precision: 'venue' | 'city'
   color: string
 }
@@ -24,7 +21,7 @@ interface Props {
 const disc = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2)
 const ring = new THREE.RingGeometry(0.6, 1, 24).rotateX(-Math.PI / 2)
 
-export function VenueDots({ venues, positions, counts, width, height, precision, color }: Props) {
+export function VenueDots({ venues, positions, counts, precision, color }: Props) {
   const mesh = useRef<THREE.InstancedMesh>(null)
   const list = useMemo(() => venues.filter(v => v.precision === precision && positions[v.id]), [venues, positions, precision])
   const lastDistance = useRef(-1)
@@ -40,7 +37,7 @@ export function VenueDots({ venues, positions, counts, width, height, precision,
     list.forEach((v, i) => {
       const n = counts.get(v.id) ?? 0
       const r = n === 0 ? 0 : k * (1 + Math.sqrt(n) * 0.25)
-      const [x, z] = toWorld(positions[v.id], width, height)
+      const [x, z] = positions[v.id]
       m.compose(new THREE.Vector3(x, 0.05, z), q, new THREE.Vector3(r, 1, r))
       mesh.current!.setMatrixAt(i, m)
     })

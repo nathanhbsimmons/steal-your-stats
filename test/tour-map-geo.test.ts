@@ -3,7 +3,7 @@ import path from 'path'
 import zlib from 'zlib'
 import { describe, expect, it } from 'vitest'
 import { buildTourMapData } from '@/lib/tour-map/build-data'
-import { buildArcs, buildArcSegments, polylinesToSegments } from '@/lib/tour-map/arcs'
+import { buildArcs, polylinesToSegments } from '@/lib/tour-map/arcs'
 import { buildTimeline, locate, trailStrength } from '@/lib/tour-map/playback'
 import { frameFor } from '@/lib/tour-map/framing'
 import { buildLabels, pickNearest, placeLabels } from '@/lib/tour-map/labels'
@@ -25,14 +25,19 @@ describe('polylinesToSegments', () => {
 describe.each(PROJECTIONS)('buildTourGeo(%s)', projection => {
   const geo = buildTourGeo(projection, data.venues)
 
-  it('projects every venue inside the map frame', () => {
+  it('projects every venue inside the map frame, centred on the origin', () => {
     expect(Object.keys(geo.venues)).toHaveLength(data.venues.length)
     for (const [x, y] of Object.values(geo.venues)) {
-      expect(x).toBeGreaterThanOrEqual(-1)
-      expect(x).toBeLessThanOrEqual(MAP_WIDTH + 1)
-      expect(y).toBeGreaterThanOrEqual(-1)
-      expect(y).toBeLessThanOrEqual(MAP_HEIGHT + 1)
+      expect(Math.abs(x)).toBeLessThanOrEqual(MAP_WIDTH / 2 + 1)
+      expect(Math.abs(y)).toBeLessThanOrEqual(MAP_HEIGHT / 2 + 1)
     }
+  })
+
+  it('centres the land lines in the same frame as the venues', () => {
+    const xs = geo.land.flatMap(l => l.filter((_, i) => i % 2 === 0))
+    expect(Math.min(...xs)).toBeLessThan(0)
+    expect(Math.max(...xs)).toBeGreaterThan(0)
+    expect(Math.max(...xs.map(Math.abs))).toBeLessThanOrEqual(MAP_WIDTH / 2 + 81)
   })
 
   it('keeps real geography: Honolulu west of SF, London east of Ithaca, Anchorage north of SF', () => {
@@ -82,12 +87,12 @@ describe('buildTourGeoDetail(conic)', () => {
   })
 })
 
-describe('buildArcSegments', () => {
+describe('buildArcs geometry', () => {
   const positions = { a: [0, 0], b: [100, 0], c: [100, 0] } as Record<string, [number, number]>
   const stop = (venueId: string) => ({ venueId, dates: ['1977-05-08'] })
 
   it('lifts the arc to its peak midway and lands on both endpoints', () => {
-    const seg = buildArcSegments([stop('a'), stop('b')], positions, 0, 0)
+    const seg = buildArcs([stop('a'), stop('b')], positions).points
     const ys = seg.filter((_, i) => i % 3 === 1)
     expect(seg.slice(0, 3)).toEqual([0, 0, 0])
     expect(seg.slice(-3)).toEqual([100, 0, 0])
@@ -95,7 +100,7 @@ describe('buildArcSegments', () => {
   })
 
   it('draws nothing between two venues at the same point', () => {
-    expect(buildArcSegments([stop('b'), stop('c')], positions, 0, 0)).toEqual([])
+    expect(buildArcs([stop('b'), stop('c')], positions).points).toEqual([])
   })
 })
 
@@ -125,17 +130,17 @@ describe('buildLabels', () => {
   const positions = { a: [10, 10], b: [12, 10], c: [50, 50], d: [50, 50] } as Record<string, [number, number]>
 
   it('names venue pins by venue and city stacks once by city, busiest first', () => {
-    const labels = buildLabels(new Map([['a', 2], ['b', 1], ['c', 3], ['d', 1]]), byId, positions, 100, 100)
+    const labels = buildLabels(new Map([['a', 2], ['b', 1], ['c', 3], ['d', 1]]), byId, positions)
     expect(labels.map(l => [l.text, l.weight])).toEqual([['Hartford', 4], ['Winterland', 2], ['Fillmore West', 1]])
   })
 
   it('keeps every venue drawn at a shared city point for the popover', () => {
-    const labels = buildLabels(new Map([['c', 3], ['d', 1]]), byId, positions, 100, 100)
+    const labels = buildLabels(new Map([['c', 3], ['d', 1]]), byId, positions)
     expect(labels[0].venueIds.sort()).toEqual(['c', 'd'])
   })
 
   it('skips venues with no shows this year', () => {
-    expect(buildLabels(new Map([['a', 0]]), byId, positions, 100, 100)).toEqual([])
+    expect(buildLabels(new Map([['a', 0]]), byId, positions)).toEqual([])
   })
 })
 
@@ -155,7 +160,7 @@ describe('buildArcs', () => {
       { venueId: 'b2', dates: ['1972-01-04'] },
     ]
     const positions = { a: [0, 0], b: [100, 0], c: [100, 100], b2: [100, 100] } as Record<string, [number, number]>
-    const { points, ranges, anchors } = buildArcs(stops, positions, 0, 0)
+    const { points, ranges, anchors } = buildArcs(stops, positions)
     const [, nB] = ranges[1]
     expect(ranges[0]).toEqual([0, 0])
     expect(ranges[1][0]).toBe(0)

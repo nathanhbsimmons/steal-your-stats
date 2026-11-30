@@ -1,14 +1,8 @@
-import type { TourStop } from './types'
+import type { Positions, TourStop } from './types'
 
 export const ARC_LIFT = 0.35
 export const ARC_MIN_HEIGHT = 0.6
 export const ARC_MAX_HEIGHT = 140
-
-export type Positions = Record<string, [number, number]>
-
-export function toWorld([x, y]: [number, number], width: number, height: number): [number, number] {
-  return [x - width / 2, y - height / 2]
-}
 
 export interface ArcGeometry {
   /** Flat [x,y,z, x,y,z, ...] segment pairs, hops in date order. */
@@ -29,9 +23,9 @@ export function arcPoint(a: [number, number], b: [number, number], t: number): [
   return [a[0] + (b[0] - a[0]) * t, 4 * lift * t * (1 - t), a[1] + (b[1] - a[1]) * t]
 }
 
-export function buildArcs(stops: TourStop[], positions: Positions, width: number, height: number): ArcGeometry {
+export function buildArcs(stops: TourStop[], positions: Positions): ArcGeometry {
   const points: number[] = []
-  const anchors = stops.map(s => (positions[s.venueId] ? toWorld(positions[s.venueId], width, height) : null))
+  const anchors = stops.map(s => positions[s.venueId] ?? null)
   const ranges: [number, number][] = stops.map(() => [0, 0])
   for (let i = 1; i < stops.length; i++) {
     const a = anchors[i - 1]
@@ -53,11 +47,7 @@ export function buildArcs(stops: TourStop[], positions: Positions, width: number
   return { points, ranges, anchors }
 }
 
-/** Flat [x,y,z, x,y,z, ...] segment pairs for every hop between consecutive stops. */
-export function buildArcSegments(stops: TourStop[], positions: Positions, width: number, height: number): number[] {
-  return buildArcs(stops, positions, width, height).points
-}
-
+// Lives here, not in geo.ts, because geo.ts reads node:fs and the land layer imports this on the client.
 export function polylinesToSegments(lines: number[][]): number[] {
   const out: number[] = []
   for (const l of lines) for (let i = 2; i < l.length; i += 2) out.push(l[i - 2], l[i - 1], l[i], l[i + 1])

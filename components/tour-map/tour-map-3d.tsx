@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import type { TourGeo, TourGeoDetail } from '@/lib/tour-map/geo'
 import type { TourShow, TourVenue } from '@/lib/tour-map/types'
 import { groupRuns } from '@/lib/tour-map/group-runs'
-import { buildArcs, toWorld } from '@/lib/tour-map/arcs'
+import { buildArcs } from '@/lib/tour-map/arcs'
 import { buildLegs, coreIndices, planShots, regionOf, viewOptions, type Region, type ViewKey } from '@/lib/tour-map/legs'
 import type { Timeline } from '@/lib/tour-map/playback'
 import { buildLabels, pickNearest, type MapLabel } from '@/lib/tour-map/labels'
@@ -127,10 +127,10 @@ export default function TourMap3D({ venues, yearShows, playback, controls }: {
     for (const s of reached) m.set(s.venueId, (m.get(s.venueId) ?? 0) + s.dates.length)
     return m
   }, [stops, playback.stop])
-  const arcs = useMemo(() => (geo ? buildArcs(stops, geo.venues, geo.width, geo.height) : null), [geo, stops])
+  const arcs = useMemo(() => (geo ? buildArcs(stops, geo.venues) : null), [geo, stops])
   const venuesById = useMemo(() => new Map(venues.map(v => [v.id, v])), [venues])
   const labels = useMemo(
-    () => (geo ? buildLabels(counts, venuesById, geo.venues, geo.width, geo.height) : []),
+    () => (geo ? buildLabels(counts, venuesById, geo.venues) : []),
     [geo, counts, venuesById],
   )
 
@@ -179,7 +179,7 @@ export default function TourMap3D({ venues, yearShows, playback, controls }: {
   const overview = useMemo(() => {
     if (!geo) return null
     const home = venues.filter(v => regionOf(v) === 'home' && geo.venues[v.id])
-    return frameNorthUp(home.map(v => toWorld(geo.venues[v.id], geo.width, geo.height)), home.map(v => geo.north[v.id] ?? 0), aspect)
+    return frameNorthUp(home.map(v => geo.venues[v.id]), home.map(v => geo.north[v.id] ?? 0), aspect)
   }, [geo, venues, aspect])
 
   const legs = useMemo(() => buildLegs(stops, venuesById), [stops, venuesById])
@@ -302,9 +302,9 @@ export default function TourMap3D({ venues, yearShows, playback, controls }: {
     >
       <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: CAMERA_FOV, near: 0.5, far: 6000 }} aria-hidden="true">
         <color attach="background" args={['#f1e6cf']} />
-        <Land land={geo.land} borders={geo.borders} states={geo.states} width={geo.width} height={geo.height} />
-        <VenueDots venues={venues} positions={geo.venues} counts={counts} width={geo.width} height={geo.height} precision="venue" color="#a8391f" />
-        <VenueDots venues={venues} positions={geo.venues} counts={counts} width={geo.width} height={geo.height} precision="city" color="#2c4a6a" />
+        <Land land={geo.land} borders={geo.borders} states={geo.states} />
+        <VenueDots venues={venues} positions={geo.venues} counts={counts} precision="venue" color="#a8391f" />
+        <VenueDots venues={venues} positions={geo.venues} counts={counts} precision="city" color="#2c4a6a" />
         <Arcs arcs={arcs} timeline={playback.timeline} playhead={playback.playhead} />
         <Playhead stops={stops} arcs={arcs} timeline={playback.timeline} playhead={playback.playhead} reducedMotion={reducedMotion} />
         <Ticker active={playback.playing} nudge={playback.stop} />
