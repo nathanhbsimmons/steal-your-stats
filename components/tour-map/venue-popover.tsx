@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react'
 import Link from 'next/link'
-import { shortDate } from '@/lib/tour-map/year-stats'
+import { shortDate } from '@/lib/utils'
 import type { TourShow, TourVenue } from '@/lib/tour-map/types'
 
 /**

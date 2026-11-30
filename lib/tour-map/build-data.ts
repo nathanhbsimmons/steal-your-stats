@@ -33,7 +33,8 @@ export function buildTourMapData(setlists: RawSetlist[], overrides: VenueOverrid
       const v = rawVenues.get(venueId) ?? s.venue
       const o = overrideById.get(venueId)
       const coords = v.city.coords
-      if (!o && !coords) {
+      const pos = o ?? (coords && { lat: coords.lat, lng: coords.long })
+      if (!pos) {
         missing.push(`${date} ${v.name}, ${v.city.name}`)
         continue
       }
@@ -44,8 +45,8 @@ export function buildTourMapData(setlists: RawSetlist[], overrides: VenueOverrid
         state: v.city.stateCode ?? v.city.state,
         country: v.city.country.name,
         countryCode: v.city.country.code,
-        lat: o ? o.lat : coords!.lat,
-        lng: o ? o.lng : coords!.long,
+        lat: pos.lat,
+        lng: pos.lng,
         precision: o ? 'venue' : 'city',
         slug: slugifyVenue(v.name, v.city.name),
       })

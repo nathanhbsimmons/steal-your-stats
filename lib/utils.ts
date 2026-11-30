@@ -157,6 +157,12 @@ export function formatShowDate(isoDate: string): string {
   })
 }
 
+/** "May 4" from an ISO date, without timezone drift. */
+export function shortDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
 // Converts raw Archive.org filenames (e.g. "gd1993-09-09d1t01") into readable labels
 export function formatArchiveTrackName(filename: string): string {
   // disc-based: gd74-05-14d1t01 → "Track 1", d2t03 → "Track 3 (Disc 2)"

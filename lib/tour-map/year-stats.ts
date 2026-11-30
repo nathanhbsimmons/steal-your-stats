@@ -32,9 +32,3 @@ export function computeYearStats(year: number, yearShows: TourShow[], venuesById
     last: yearShows[yearShows.length - 1] ?? null,
   }
 }
-
-/** "May 4" from an ISO date, without timezone drift. */
-export function shortDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
