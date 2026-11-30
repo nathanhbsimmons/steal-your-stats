@@ -64,7 +64,8 @@
 - Milestone 5 (done): hover tooltip, click/tap popover per map spot (all venues there, year's shows linking to /show/[date], city-level venues flagged), screen-space picking with bigger touch radius, Esc/close/empty-click dismiss
 - Milestone 6 (done): Space to play/pause, leg-level announcements while playing, skip link to show list, reduced motion stops at year end, runs split when the same venue recurs >3 days apart, `tests/e2e/tour-map.spec.ts` (7 specs)
 - Milestone 7 (polish done): controls moved onto the map (year + View menu top-left, playback top-right), header how-to blurb, hover highlight + click hint, Play scrolls the map into view; production scrub 60 fps desktop / 59 fps phone at 4× CPU
-- Open: lazy 3D chunk is 265 KB gz / 218 KB br (r3f registers all of three, blocking tree-shaking); route first-load is 189 KB vs 187 KB elsewhere. Awaiting user call on budget vs dropping r3f
+- Bundle: lazy 3D chunk 265 KB gz / 218 KB br (r3f registers all of three, so no tree-shaking); route first-load 189 KB vs 187 KB elsewhere. User accepted this on 2026-11-29 (budget counts first-load JS / brotli transfer)
+- Left for the user: real-phone check; 14 unverified rows in `lib/tour-map/venue-review.csv`; Stockton Ballroom coords; where the phone view lives (no mobile entry point yet)
 
 ## Backlog
 
