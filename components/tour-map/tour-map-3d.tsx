@@ -180,8 +180,6 @@ export default function TourMap3D({ venues, venuesById, tour, reducedMotion, pla
       : null),
     [geo, arcs, overview, legs, stops, aspect, venuesById],
   )
-  const [view, setView] = useState<ViewKey>('home')
-
   const yearKey = String(tour.year)
   useEffect(() => { setSelected(null) }, [yearKey])
   // The popover becomes visible on the next drawn frame, once it has been placed; hidden elements can't take focus.
@@ -196,43 +194,42 @@ export default function TourMap3D({ venues, venuesById, tour, reducedMotion, pla
       cancelAnimationFrame(inner)
     }
   }, [selected])
-  const lastYear = useRef<string | null>(null)
-  // Static view: frame each year's home region. Snaps on load and resize, flies when the year changes.
-  useEffect(() => {
-    const r = rig.current
-    if (!rigReady || !r || !yearView || playback.playing) return
-    const changed = lastYear.current !== null && lastYear.current !== yearKey
-    lastYear.current = yearKey
-    setView('home')
-    if (changed) void r.flyTo(yearView.home)
-    else r.reframe(yearView.home)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- playback.playing only gates; it must not re-run this
-  }, [rigReady, yearView, yearKey])
-
-  // Playback: when the next stop needs a different shot, fly there while the clock holds.
-  const shotKey = useRef<string | null>(null)
+  // Where the camera should be. A View menu pick holds until the year or the playback shot changes;
+  // otherwise playback's current shot, or the year's main area.
   const { stop, hold } = playback
+  const [viewPick, setViewPick] = useState<{ key: ViewKey; year: string; during: ViewKey | null } | null>(null)
+  const target = useMemo(() => {
+    if (!yearView) return null
+    const shot = stop === null ? undefined : yearView.shots.find(s => stop >= s.from && stop <= s.to)
+    const during = shot?.key ?? null
+    const picked = viewPick && viewPick.year === yearKey && viewPick.during === during ? yearView.views.find(o => o.key === viewPick.key) : undefined
+    if (picked) return { id: `${yearKey}|view|${picked.key}`, key: picked.key, frame: picked.frame, during, fromShot: false }
+    if (shot) return { id: `${yearKey}|shot|${shot.key}`, key: shot.key, frame: shot.frame, during, fromShot: true }
+    return { id: `${yearKey}|view|home`, key: 'home' as ViewKey, frame: yearView.home, during, fromShot: false }
+  }, [yearView, stop, viewPick, yearKey])
+
+  // One camera path: snap on first show, reframe when only the frame changed (resize, detailed coastlines),
+  // fly when the target itself changed. Playback flights hold the clock until they land.
+  const shown = useRef<string | null>(null)
   useEffect(() => {
     const r = rig.current
-    if (!r || !yearView) return
-    if (stop === null) {
-      if (shotKey.current !== null) {
-        setView('home')
-        void r.flyTo(yearView.home)
-      }
-      shotKey.current = null
+    if (!rigReady || !r || !target) return
+    const prev = shown.current
+    shown.current = target.id
+    if (prev === null || prev === target.id) {
+      r.reframe(target.frame)
       return
     }
-    const shot = yearView.shots.find(s => stop >= s.from && stop <= s.to)
-    if (!shot) return
-    const key = `${yearKey}:${shot.key}`
-    if (key === shotKey.current) return
-    shotKey.current = key
-    // A wide shot only has its own menu entry when the main area is local; otherwise it reads as the main area.
-    setView(yearView.views.some(o => o.key === shot.key) ? shot.key : 'home')
+    if (!target.fromShot) {
+      void r.flyTo(target.frame)
+      return
+    }
     hold.current += 1
-    void r.flyTo(shot.frame).finally(() => { hold.current -= 1 })
-  }, [stop, yearView, yearKey, hold])
+    void r.flyTo(target.frame).finally(() => { hold.current -= 1 })
+  }, [rigReady, target, hold])
+
+  // A wide shot only has its own menu entry when the main area is local; otherwise it reads as the main area.
+  const menuKey = target && yearView?.views.some(o => o.key === target.key) ? target.key : 'home'
 
   const bounds = useMemo(() => {
     const w = geo?.width ?? 1000
@@ -295,13 +292,8 @@ export default function TourMap3D({ venues, venuesById, tour, reducedMotion, pla
             <label className="tour-view" title="Move the camera to part of this year’s touring">
               <span>View</span>
               <select
-                value={view}
-                onChange={e => {
-                  const option = yearView.views.find(o => o.key === e.target.value)
-                  if (!option) return
-                  setView(option.key)
-                  void rig.current?.flyTo(option.frame)
-                }}
+                value={menuKey}
+                onChange={e => setViewPick({ key: e.target.value as ViewKey, year: yearKey, during: target?.during ?? null })}
               >
                 {yearView.views.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
               </select>

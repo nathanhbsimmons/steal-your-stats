@@ -59,6 +59,20 @@ test.describe('Tour map', () => {
     await expect(view).toHaveCount(0)
   })
 
+  test('a picked view survives a window resize', async ({ page }) => {
+    await openTourMap(page)
+    await waitForMap(page)
+    const view = page.getByRole('combobox', { name: 'View' })
+    await view.selectOption({ label: 'Europe · Apr–May' })
+    const size = page.viewportSize()!
+    await page.setViewportSize({ width: size.width - 200, height: size.height - 100 })
+    await page.waitForTimeout(300)
+    await expect(view).toHaveValue('leg:1')
+    // Starting playback hands the camera back to the tour's own shots.
+    await page.getByRole('button', { name: 'Play 1972 tour' }).click()
+    await expect(view).toHaveValue('home')
+  })
+
   test('year slider works from the keyboard', async ({ page }) => {
     await openTourMap(page)
     await page.locator('#tour-year').focus()
