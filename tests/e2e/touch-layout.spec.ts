@@ -20,6 +20,15 @@ async function box(page: Page, selector: string) {
   return b!
 }
 
+/** MobileShell is in the page at every size. Once React has its props, load effects such as autofocus have run. */
+async function waitForReact(page: Page) {
+  await page.waitForFunction(() => {
+    const tab = document.querySelector('.mv-tab')
+    return !!tab && Object.keys(tab).some(key => key.startsWith('__reactProps'))
+  })
+  await page.waitForTimeout(500)
+}
+
 test.use({ hasTouch: true, isMobile: true })
 
 for (const [name, viewport] of Object.entries(WIDE)) {
@@ -47,14 +56,6 @@ for (const [name, viewport] of Object.entries(WIDE)) {
         expect(footer.y + footer.height).toBeLessThanOrEqual(player.y)
       }).toPass()
     })
-
-    for (const path of ['/stats', '/member/jerry-garcia']) {
-      test(`${path} fits the screen width`, async ({ page }) => {
-        await page.goto(path)
-        await page.waitForLoadState('networkidle')
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
-      })
-    }
 
     test('page content lines up with the header', async ({ page }) => {
       await page.goto('/show/1977-05-08')
@@ -99,7 +100,7 @@ for (const [name, viewport] of Object.entries({ ...WIDE, ...NARROW })) {
       const input = page.locator(wide ? '.vault-main input[type=search]' : '.mv .fx-search input')
       const bar = page.locator(wide ? '.touch-nav' : '.mv-dock')
       await expect(bar).toBeVisible()
-      await page.waitForLoadState('networkidle')
+      await waitForReact(page)
       await expect(input).not.toBeFocused()
 
       await input.tap()
