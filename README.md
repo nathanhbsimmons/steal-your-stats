@@ -116,7 +116,7 @@ A fully separate mobile experience (`≤ 767px`) built as a fixed overlay so the
 | Styling | Tailwind CSS 4 + custom CSS (no utility classes in the vault shell) |
 | Data fetching | SWR |
 | Unit tests | Vitest + Testing Library |
-| E2E tests | Playwright |
+| E2E tests | [e2e](https://e2e.com) (in Chromium, no account needed) |
 | Package manager | pnpm |
 
 **External APIs**
@@ -187,6 +187,9 @@ pnpm typecheck    # TypeScript (tsc --noEmit)
 pnpm test         # Vitest in watch mode
 pnpm test:run     # Single test run
 pnpm test:ui      # Vitest UI dashboard
+pnpm test:e2e           # Browser tests at desktop size
+pnpm test:e2e:devices   # Layout and player on phone, Surface Duo and iPad Mini sizes, with touch
+pnpm test:playwright    # Any test still written for Playwright (*.spec.ts)
 ```
 
 Run a single test file:
@@ -194,6 +197,16 @@ Run a single test file:
 ```bash
 pnpm test test/utils.test.ts
 ```
+
+### Browser tests
+
+Install the browser once with `pnpm exec e2e-web install chromium`. e2e needs Node 22.22.3 or later, or 24.8 or later.
+
+- The tests start `pnpm dev`, or use the server already running on port 3000. In CI they use `pnpm start`, so build first.
+- One file or one screen: `pnpm test:e2e tests/e2e/home.e2e.ts`, `pnpm test:e2e:devices --target ipad-mini`.
+- Each run writes a `trace.md` per test, with a screenshot of any failure, to `.e2e/`.
+- `tests/e2e/support.ts` answers the app's API calls with fixed data and replaces Archive.org audio with silence.
+- e2e sends anonymous usage data. Set `E2E_TELEMETRY_DISABLED=1` to stop that. The GitHub workflow does.
 
 ---
 
@@ -241,7 +254,8 @@ lib/
   http.ts                       # Fetch wrapper with retries + backoff
 
 test/                     # Vitest unit tests (28 files, ~230 tests)
-tests/e2e/                # Playwright E2E tests (15 files)
+tests/e2e/                # Browser tests: *.e2e.ts run with e2e, *.spec.ts with Playwright
+  devices/                # Runs on every phone and tablet size in e2e.devices.config.ts
 ```
 
 ---

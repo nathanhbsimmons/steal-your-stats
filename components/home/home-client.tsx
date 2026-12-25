@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePlayer } from '@/lib/contexts/player-context'
 import { TimelineStrip } from '@/components/ui/timeline-strip'
@@ -164,13 +164,14 @@ export function HomeClient({
   const lastSet = showDetail?.sets ? [...showDetail.sets].reverse().find(s => !s.encore) : null
   const closer = lastSet?.songs?.slice(-1)[0] ?? ''
 
-  // Format last updated
-  const lastRefresh = kpi?.lastUpdated
-    ? (() => {
-        const m = Math.round((Date.now() - kpi.lastUpdated) / 60000)
-        return m < 60 ? `${m}m ago` : `${Math.round(m / 60)}h ago`
-      })()
-    : '—'
+  // Worked out after mount: this page is cached, so the server's "5m ago" would not match the browser's.
+  const [lastRefresh, setLastRefresh] = useState('—')
+  const lastUpdated = kpi?.lastUpdated
+  useEffect(() => {
+    if (!lastUpdated) return
+    const m = Math.round((Date.now() - lastUpdated) / 60000)
+    setLastRefresh(m < 60 ? `${m}m ago` : `${Math.round(m / 60)}h ago`)
+  }, [lastUpdated])
 
   return (
     <>

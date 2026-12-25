@@ -1,0 +1,61 @@
+name: End-to-end tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: desktop
+            script: test:e2e
+          - name: devices
+            script: test:e2e:devices
+    env:
+      E2E_TELEMETRY_DISABLED: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec e2e-web install chromium --with-deps
+
+      # No SETLISTFM_API_KEY: the pages render from the setlist data in the repository.
+      - run: pnpm build
+
+      - run: pnpm ${{ matrix.script }} --workers 2 --reporter list,junit
+
+      # One trace.md per test, with a screenshot of each failure.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-${{ matrix.name }}
+          path: .e2e/
+          include-hidden-files: true
+          retention-days: 7

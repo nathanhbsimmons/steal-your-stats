@@ -1,6 +1,4 @@
-import { Page } from '@playwright/test'
-
-// ── Shared mock payloads ─────────────────────────────────────────────────────
+// API payloads shared by the e2e tests (*.e2e.ts) and the Playwright specs (*.spec.ts).
 
 export const mockWeather = { temp: 72, code: 1, label: 'Mainly clear and here comes the sunshine' }
 
@@ -159,30 +157,39 @@ export const mockEraTopSongs = {
   ],
 }
 
-// ── Route setup helpers ──────────────────────────────────────────────────────
+// ── Archive.org ──────────────────────────────────────────────────────────────
 
-export async function mockAllApis(page: Page) {
-  // Register general routes FIRST, specific sub-paths LAST.
-  // In Playwright, last-registered route wins when multiple patterns match.
-  await page.route('**/api/stats**',                   r => r.fulfill({ json: mockStats }))
-  await page.route('**/api/venues**',                  r => r.fulfill({ json: mockVenues }))
-  await page.route('**/api/songs**',                   r => r.fulfill({ json: mockNoSongResults }))
-  await page.route('**/api/show**',                    r => r.fulfill({ json: mockShowDetail }))
-  await page.route('**/api/on-this-day**',             r => r.fulfill({ json: mockOnThisDay }))
-  await page.route('**/api/weather**',                 r => r.fulfill({ json: mockWeather }))
-  await page.route('**/api/song-facts**',              r => r.fulfill({ json: mockSongFacts }))
-  await page.route('**/api/position-facts**',          r => r.fulfill({ json: mockPositionFacts }))
-  await page.route('**/api/versions**',                r => r.fulfill({ json: mockVersions }))
-  await page.route('**/api/member-shows**',            r => r.fulfill({ json: mockMemberShows }))
-  await page.route('**/api/shows**',                   r => {
-    const url = r.request().url()
-    if (url.includes('topSongs=1')) return r.fulfill({ json: mockEraTopSongs })
-    return r.fulfill({ json: mockEraShows })
-  })
-  // These must come AFTER their parent patterns (last-registered = highest priority):
-  await page.route('**/api/show-of-the-day**',         r => r.fulfill({ json: mockShowOfTheDay }))
-  await page.route('**/api/stats/summary**',           r => r.fulfill({ json: mockStatsSummary }))
-  await page.route('**/api/venues/songs**',            r => r.fulfill({ json: mockVenueSongs }))
-  await page.route('**/api/search/shows-with-songs**', r => r.fulfill({ json: { shows: [] } }))
-  await page.route('**/api/shows/by-venue**',          r => r.fulfill({ json: mockVenueShows }))
+export const mockArchiveShow = {
+  identifier: 'gd77-05-08.test',
+  title: 'Grateful Dead Live at Barton Hall on 1977-05-08',
+  creator: 'Grateful Dead',
+  date: '1977-05-08T00:00:00Z',
+  licenseurl: '',
+  rights: '',
 }
+
+const archiveTrack = (n: number, title: string) => ({
+  id: `gd77-05-08-t${n}`,
+  name: `gd77-05-08d1t0${n}.mp3`,
+  title,
+  url: `https://archive.org/download/gd77-05-08.test/t0${n}.mp3`,
+  duration: 30,
+  showDate: '1977-05-08',
+  venue: 'Barton Hall',
+  city: 'Ithaca',
+  archiveItemId: mockArchiveShow.identifier,
+})
+
+/** The first two songs of the show. The app only queues tracks that match the setlist. */
+export const mockArchiveTracks = { tracks: [archiveTrack(1, 'Minglewood Blues'), archiveTrack(2, 'Loser')] }
+
+/** 30 seconds of silence as an 8 kHz mono WAV, so the player has something real to play. */
+export const silentAudio = (() => {
+  const samples = 8000 * 30
+  const wav = Buffer.alloc(44 + samples, 128)
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + samples, 4); wav.write('WAVEfmt ', 8)
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22)
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34)
+  wav.write('data', 36); wav.writeUInt32LE(samples, 40)
+  return wav
+})()
