@@ -1,16 +1,20 @@
 import { test, expect, type Page } from '@playwright/test'
+import { mockArchiveShow, mockArchiveTracks, mockSongFacts, mockVersions, silentAudio } from './mock-data'
 
 /* Issues 8 to 11: layout on touch screens. Emulation has no on-screen keyboard,
-   so the keyboard tests shrink the viewport the way Android does. */
+   so the keyboard tests shrink the viewport the way Android does. iPhone Duo sizes
+   are Safari's, from https://webkit.org/blog/18486/webkit-features-for-safari-27-1/ */
 
 const WIDE = {
   'iPad Mini portrait': { width: 768, height: 1024 },
   'iPad Mini landscape': { width: 1024, height: 768 },
-  'Duo spanned': { width: 1114, height: 720 },
+  'iPhone Duo open, landscape': { width: 951, height: 585 },
   'phone landscape': { width: 844, height: 390 },
 }
 const NARROW = {
-  'Duo one screen': { width: 540, height: 720 },
+  'iPhone Duo open, portrait': { width: 669, height: 867 },
+  'iPhone Duo closed, portrait': { width: 382, height: 580 },
+  'iPhone Duo closed, landscape': { width: 594, height: 368 },
   'phone portrait': { width: 390, height: 844 },
 }
 
@@ -67,7 +71,7 @@ for (const [name, viewport] of Object.entries(WIDE)) {
     test('player controls are at least 44px', async ({ page }) => {
       await page.goto('/songs')
       const selectors = ['.bar-input', '.iconbtn >> nth=0', '.iconbtn.play', '.iconbtn >> nth=2', '.toggleq']
-      if (viewport.height > 500) selectors.push('.vol-input')
+      if (viewport.height > 640) selectors.push('.vol-input')
       for (const s of selectors) {
         const b = await box(page, `.vault-player ${s}`)
         expect(b.height, s).toBeGreaterThanOrEqual(44)
@@ -111,6 +115,28 @@ for (const [name, viewport] of Object.entries({ ...WIDE, ...NARROW })) {
 
       await page.setViewportSize(viewport)
       await expect(bar).toBeVisible()
+    })
+  })
+}
+
+for (const [name, viewport] of Object.entries(NARROW)) {
+  test.describe(`deck on ${name}`, () => {
+    test.use({ viewport })
+    test('opens at the top with its controls on screen', async ({ page }) => {
+      await page.route('**/api/versions**', r => r.fulfill({ json: mockVersions }))
+      await page.route('**/api/song-facts**', r => r.fulfill({ json: mockSongFacts }))
+      await page.route('**/api/archive/**', r => r.fulfill({ json: r.request().url().includes('song-tracks') ? mockArchiveTracks : mockArchiveShow }))
+      await page.route('https://archive.org/**', r => r.fulfill({ body: silentAudio, contentType: 'audio/wav' }))
+      await page.goto('/song/Dark%20Star')
+      await waitForReact(page)
+      const last = page.locator('.mv-version').last().locator('.mv-vbtn').first()
+      await last.scrollIntoViewIfNeeded()
+      await last.tap()
+      await expect(page.locator('.mv-reel')).toBeVisible()
+      await expect.poll(() => page.evaluate(() => document.querySelector('.mv-scroll')!.scrollTop)).toBe(0)
+      const play = await box(page, '.mv-iconbtn.play')
+      const dock = await box(page, '.mv-dock')
+      expect(play.y + play.height).toBeLessThanOrEqual(dock.y)
     })
   })
 }

@@ -23,7 +23,7 @@ import { useSearchResults } from '@/components/search/use-search-results'
 import { ActiveChips, buildActiveChips } from '@/components/search/active-chips'
 import { FilterSheet } from '@/components/search/filter-sheet'
 import { deriveEffectiveFilters } from '@/components/search/categories'
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon, PlayIcon, SearchIcon } from '@/components/ui/media-icons'
+import { CaretDownIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon, PlayIcon, SearchIcon } from '@/components/ui/media-icons'
 
 /* ------------------------------------------------------------------ types */
 
@@ -1374,7 +1374,7 @@ function SearchScreen() {
             aria-haspopup="dialog"
             aria-expanded={sheetOpen}
           >
-            Filters{filterCount > 0 ? <span className="n">{filterCount}</span> : null} <span><ChevronDownIcon /></span>
+            Filters{filterCount > 0 ? <span className="n">{filterCount}</span> : null} <span><CaretDownIcon /></span>
           </button>
           <ActiveChips
             tokens={tokens}
@@ -2074,6 +2074,9 @@ export function MobileShell() {
   const showDate  = isShowDetail ? pathname.replace('/show/', '') : undefined
   const isDeckTab = activeTabId === 'deck'
   const hasMini = !isDeckTab && !!currentTrack
+
+  // Every screen shares one scroller, so a new screen would open at the old one's position.
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0 }, [pathname, isDeckTab])
 
   return (
     <div className="mv" role="main">

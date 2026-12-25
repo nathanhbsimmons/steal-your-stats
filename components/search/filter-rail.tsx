@@ -5,7 +5,7 @@ import type { ParsedToken } from '@/lib/search/query-parser'
 import type { RailFilters } from './use-search-state'
 import type { FacetOption } from './types'
 import { buildCategories, type Category, type CategoryGroup, type CategorySetters } from './categories'
-import { ChevronDownIcon, SearchIcon } from '@/components/ui/media-icons'
+import { CaretDownIcon, SearchIcon } from '@/components/ui/media-icons'
 
 function OptRow({ cat, group, opt }: { cat: Category; group: CategoryGroup; opt: Category['groups'][number]['options'][number] }) {
   const inputId = `fx-opt-${cat.id}-${group.key}-${opt.value}`
@@ -130,7 +130,7 @@ export function FilterRail({
             >
               <span className="sw" />{cat.name}
               <span className="cv">{cat.selectedCount}</span>
-              <span className="car"><ChevronDownIcon /></span>
+              <span className="car"><CaretDownIcon /></span>
             </button>
             {isOpen && <Popover cat={cat} onClose={() => closeAndFocus(cat.id)} id={popId} />}
           </div>
