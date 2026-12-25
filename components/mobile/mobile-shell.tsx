@@ -23,6 +23,7 @@ import { useSearchResults } from '@/components/search/use-search-results'
 import { ActiveChips, buildActiveChips } from '@/components/search/active-chips'
 import { FilterSheet } from '@/components/search/filter-sheet'
 import { deriveEffectiveFilters } from '@/components/search/categories'
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, PlayIcon, SearchIcon } from '@/components/ui/media-icons'
 
 /* ------------------------------------------------------------------ types */
 
@@ -612,7 +613,7 @@ function HomeScreen({ onPlayShow }: { onPlayShow: () => void }) {
             {venueTidbit && <div className="mv-preplay-tidbit">{venueTidbit}</div>}
             <div className="mv-preplay-actions">
               {displayDate && archiveCoveredIndices.size > 0 && (
-                <button className="mv-play-show-btn" onClick={handlePlay}>▶ Play Show</button>
+                <button className="mv-play-show-btn" onClick={handlePlay}><PlayIcon /> Play Show</button>
               )}
               {displayDate && (
                 <Link href={`/show/${displayDate}`} className="mv-open-setlist-btn">Open Setlist ↗</Link>
@@ -817,7 +818,7 @@ function SongsScreen() {
   return (
     <>
       <div className="mv-search">
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--ink-3)' }}>⌕</span>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--ink-3)' }}><SearchIcon /></span>
         <input
           ref={inputRef}
           value={query}
@@ -968,7 +969,7 @@ function SongDetailScreen({ slug, onOpenPlayer }: { slug: string; onOpenPlayer: 
           </div>
           <div className="mv-version-bar">
             <button className="mv-play-all" onClick={handlePlayAll} disabled={playAllBusy}>
-              {playAllBusy ? 'Loading…' : '▶ Play all versions'}
+              {playAllBusy ? 'Loading…' : <><PlayIcon /> Play all versions</>}
             </button>
             <button className="mv-queue-all" onClick={handleQueueAll} disabled={queueAllBusy}>
               {queueAllBusy ? 'Adding…' : '+ Queue all'}
@@ -989,7 +990,7 @@ function SongDetailScreen({ slug, onOpenPlayer }: { slug: string; onOpenPlayer: 
                   className="mv-vbtn"
                   onClick={() => { enqueueSongVersions(slug, [toRef(v)], { mode: 'prepend' }); onOpenPlayer() }}
                   aria-label={`Play ${slug} from ${v.showDate}`}
-                >▶</button>
+                ><PlayIcon /></button>
                 <button
                   className="mv-vbtn"
                   onClick={() => enqueueSongVersions(slug, [toRef(v)], { mode: 'append' })}
@@ -1213,7 +1214,7 @@ function StatsScreen() {
       <div className="mv-pos-block">
         <div style={{ position: 'relative', marginBottom: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, border: '1.5px solid var(--gray)', borderRadius: 8, padding: '6px 10px', background: 'var(--paper)' }}>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>⌕</span>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}><SearchIcon /></span>
             <input
               type="text"
               value={songQuery}
@@ -1308,7 +1309,10 @@ function SearchScreen() {
   // only the "load more" button should ever advance it.
   useEffect(() => { setPage(1) }, [dq, filters])
 
-  useEffect(() => { inputRef.current?.focus() }, [])
+  // Not on touch: focusing there can open the keyboard over the page straight away.
+  useEffect(() => {
+    if (window.matchMedia?.('(pointer: fine)').matches) inputRef.current?.focus()
+  }, [])
 
   const toggleBoolean = useCallback((key: 'audio' | 'release') => {
     setFilters(f => ({ ...f, [key]: !f[key] }))
@@ -1351,7 +1355,7 @@ function SearchScreen() {
     <div className="mfx">
       <div className="mfx-bar">
         <div className="fx-search">
-          <span className="gl">⌕</span>
+          <span className="gl"><SearchIcon /></span>
           <input
             ref={inputRef}
             value={query}
@@ -1370,7 +1374,7 @@ function SearchScreen() {
             aria-haspopup="dialog"
             aria-expanded={sheetOpen}
           >
-            Filters{filterCount > 0 ? <span className="n">{filterCount}</span> : null} <span>▾</span>
+            Filters{filterCount > 0 ? <span className="n">{filterCount}</span> : null} <span><ChevronDownIcon /></span>
           </button>
           <ActiveChips
             tokens={tokens}
@@ -1436,7 +1440,7 @@ function SearchScreen() {
               {data?.shows.map(show => (
                 <Link key={show.id} href={`/show/${show.date}`} className="mv-result-row" style={{ display: 'grid' }}>
                   <span className="t">
-                    {show.hasAudio && <span style={{ color: 'var(--forest)', marginRight: 6, fontSize: 11 }}>▶</span>}
+                    {show.hasAudio && <span style={{ color: 'var(--forest)', marginRight: 6, fontSize: 11 }}><PlayIcon /></span>}
                     {show.venue}
                     {show.releases.length > 0 && <ReleaseBadge releases={show.releases} size="xs" />}
                   </span>
@@ -1677,7 +1681,7 @@ function ShowDetailScreen({ date, onPlayShow }: { date: string; onPlayShow: () =
                 Loading…
               </button>
             ) : archiveCoveredIndices.size > 0 ? (
-              <button className="mv-play-show-btn" onClick={handlePlayAll}>▶ Play Show</button>
+              <button className="mv-play-show-btn" onClick={handlePlayAll}><PlayIcon /> Play Show</button>
             ) : null}
           </div>
         ) : (
@@ -1697,7 +1701,7 @@ function ShowDetailScreen({ date, onPlayShow }: { date: string; onPlayShow: () =
                   }).primary
                 : '…'}
             </span>
-            <span className="mv-rec-caret">{showRecordingPicker ? '▲' : '▼'}</span>
+            <span className="mv-rec-caret">{showRecordingPicker ? <ChevronUpIcon /> : <ChevronDownIcon />}</span>
           </button>
           {showRecordingPicker && (
             <div className="mv-rec-list">
@@ -1708,7 +1712,7 @@ function ShowDetailScreen({ date, onPlayShow }: { date: string; onPlayShow: () =
                     <span className="mv-rec-opt-raw">{c.identifier}</span>
                   </span>
                   {c.identifier === selectedIdentifier ? (
-                    <span className="mv-rec-active">✓</span>
+                    <span className="mv-rec-active"><CheckIcon /></span>
                   ) : (
                     <button
                       className="mv-rec-switch"
@@ -1946,7 +1950,7 @@ function ShowsByYearMobile({ year }: { year: number }) {
               </span>
               <span className="mv-srow-indicators">
                 {releases.length > 0 && <ReleaseBadge releases={releases} variant="icon" />}
-                {hasAudio && <span className="mv-srow-audio">▶ audio</span>}
+                {hasAudio && <span className="mv-srow-audio"><PlayIcon /> audio</span>}
               </span>
               <span className="mv-srow-arr">›</span>
             </Link>

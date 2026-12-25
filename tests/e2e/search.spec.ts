@@ -93,7 +93,7 @@ test.describe('Search page — faceted search', () => {
     await expect(page).toHaveURL(/decade=1990/)
     await expect(desktop(page).getByRole('checkbox', { name: '1970s' })).toBeChecked()
     await expect(desktop(page).getByRole('checkbox', { name: '1990s' })).toBeChecked()
-    await expect(desktop(page).getByRole('button', { name: /^Time 2 /, exact: false })).toBeVisible()
+    await expect(desktop(page).getByRole('button', { name: /^Time 2$/, exact: false })).toBeVisible()
   })
 
   test('removing a chip widens the results', async ({ page }) => {
@@ -139,7 +139,7 @@ test.describe('Search page — faceted search', () => {
     await expect(page).toHaveURL(/era=brent/)
     expect(page.url()).not.toContain('decade=')
     await expect(desktop(page).getByRole('checkbox', { name: '1970s' })).not.toBeChecked()
-    await expect(desktop(page).getByRole('button', { name: /^Time 1 /, exact: false })).toBeVisible()
+    await expect(desktop(page).getByRole('button', { name: /^Time 1$/, exact: false })).toBeVisible()
   })
 
   test('picking a decade clears an active era — they are the same Time axis', async ({ page }) => {
@@ -165,7 +165,7 @@ test.describe('Search page — faceted search', () => {
     await expect(page).toHaveURL(/decade=1990/)
     await expect(desktop(page).getByRole('checkbox', { name: '1970s' })).toBeChecked()
     await expect(desktop(page).getByRole('checkbox', { name: '1990s' })).toBeChecked()
-    await expect(desktop(page).getByRole('button', { name: /^Time 2 /, exact: false })).toBeVisible()
+    await expect(desktop(page).getByRole('button', { name: /^Time 2$/, exact: false })).toBeVisible()
 
     // Unchecking one leaves the other selected rather than clearing both.
     await desktop(page).getByRole('checkbox', { name: '1970s' }).click()

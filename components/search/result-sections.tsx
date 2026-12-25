@@ -5,6 +5,7 @@ import { ReleaseBadge, ReleaseLegend } from '@/components/ui/release-badge'
 import type { OfficialRelease } from '@/lib/official-releases'
 import type { SearchSongResult, SearchVenueResult, SearchReleaseResult } from './types'
 import type { ShowIndexEntry } from '@/lib/services/show-index'
+import { PlayIcon } from '@/components/ui/media-icons'
 
 function Skeleton({ n, height = 40 }: { n: number; height?: number }) {
   return (
@@ -97,7 +98,7 @@ export function ShowsSection({
             return (
               <Link key={s.id} href={`/show/${s.date}`} className="row" style={{ textDecoration: 'none' }}>
                 <span className="t" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {s.hasAudio && <span title={s.recordingType} style={{ color: 'var(--forest)', fontSize: 12 }}>▶</span>}
+                  {s.hasAudio && <span title={s.recordingType} style={{ color: 'var(--forest)', fontSize: 12 }}><PlayIcon /></span>}
                   {s.venue}
                   {releases.length > 0 && <ReleaseBadge releases={releases} size="xs" />}
                 </span>

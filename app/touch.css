@@ -1,0 +1,166 @@
+/* ============================================================
+   TOUCH + NARROW DESKTOP LAYOUT
+   Import after mobile.css. Below 768px MobileShell owns the
+   screen; everything here is for the wide layout.
+   ============================================================ */
+
+.ui-icon { display: inline-block; vertical-align: -0.125em; flex-shrink: 0; }
+
+.touch-nav { display: none; }
+
+/* A bar at the foot of the screen must clear the iPad / iPhone home indicator. */
+.vault-player { padding-bottom: var(--safe-b); }
+
+/* ---------------------------------------- NARROW: tablets and small windows */
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* The fixed 332px side column leaves no room for the main one; stack them. */
+  .page-grid { grid-template-columns: minmax(0, 1fr); }
+  .page-grid:not(.wide) > .col:first-child { padding-right: 0; }
+  .page-grid:not(.wide) > .col + .col { padding-left: 22px; border-left: 0; border-top: 1px solid var(--rule); }
+}
+
+/* Player on two rows, so the seek bar gets the full width. */
+@media (min-width: 768px) and (max-width: 1023px), (min-width: 768px) and (pointer: coarse) {
+  .vault-player .inner {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "now ctrls right" "seek seek seek";
+    gap: 4px 20px;
+    padding: 8px max(20px, env(safe-area-inset-right, 0px)) 6px max(20px, env(safe-area-inset-left, 0px));
+  }
+  .vault-player .now { grid-area: now; }
+  .vault-player .now .title { font-size: 20px; }
+  .vault-player .transport { display: contents; }
+  .vault-player .transport .ctrls { grid-area: ctrls; }
+  .vault-player .progress { grid-area: seek; }
+  .vault-player .right-ctrls { grid-area: right; }
+}
+
+/* ---------------------------------------- TOUCH */
+@media (min-width: 768px) and (pointer: coarse) {
+  :root {
+    --touch-tabs-h: 52px;
+    --touch-nav-h: calc(var(--touch-tabs-h) + var(--safe-b));
+    --touch-chrome-h: calc(var(--vault-player-bar-h, 112px) + var(--touch-nav-h));
+  }
+
+  /* navigation moves from the spine to the bottom */
+  .spine-wrap { display: none; }
+  .vault-page.spine-layout,
+  .vault-page.spine-layout.folded { grid-template-columns: minmax(0, 1fr); }
+  .vault-page.spine-layout .vault-main,
+  .vault-page.spine-layout.folded .vault-main {
+    width: 100%;
+    margin: 0 auto;
+    padding: 16px max(32px, env(safe-area-inset-right, 0px)) calc(var(--touch-chrome-h) + 24px) max(32px, env(safe-area-inset-left, 0px));
+  }
+  .top-band,
+  .page-grid > .col:last-child { margin-right: 0; }
+
+  .touch-nav {
+    display: block;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 55;
+  }
+  .touch-tabs {
+    height: var(--touch-nav-h);
+    padding: 0 env(safe-area-inset-right, 0px) var(--safe-b) env(safe-area-inset-left, 0px);
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    background: var(--paper-3);
+    border-top: 1px solid var(--rule);
+  }
+  .touch-tabs .mv-tab:focus-visible { outline-offset: -3px; }
+
+  .touch-more {
+    position: absolute;
+    right: 12px;
+    bottom: calc(100% + 8px);
+    width: min(480px, calc(100vw - 24px));
+    max-height: calc(100dvh - var(--touch-nav-h) - 24px);
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow-card, 3px 3px 0 var(--ink));
+  }
+  .touch-more a {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    min-height: 48px;
+    padding: 0 14px;
+    font-family: var(--serif-display);
+    font-size: 17px;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .touch-more a:focus-visible { outline-offset: -3px; }
+  .touch-more .num { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--rust); }
+  .touch-more a.active { background: var(--ink); color: var(--paper); }
+  .touch-more a.active .num { color: var(--paper-3); }
+
+  /* player sits on top of the tabs, which already clear the home indicator */
+  .vault-player { bottom: var(--touch-nav-h); padding-bottom: 0; }
+  .vault-queue {
+    right: 12px;
+    bottom: calc(var(--touch-chrome-h) + 12px);
+    max-height: min(56vh, calc(100dvh - var(--touch-chrome-h) - 24px));
+  }
+  .vault-queue .qx,
+  .vault-queue header .queue-dismiss-btn { min-width: 44px; min-height: 44px; }
+
+  /* 44px targets; the drawn lines and knobs keep their size */
+  .vault-player .transport .ctrls { gap: 8px; }
+  .vault-player .iconbtn,
+  .vault-player .iconbtn.play { width: 44px; height: 44px; }
+  .vault-player .iconbtn { font-size: 20px; }
+  .vault-player .iconbtn.play { font-size: 18px; }
+  .vault-player .toggleq { min-height: 44px; min-width: 44px; }
+  .vault-player .bar,
+  .vault-player .vol .slider { height: 44px; }
+  .vault-player .vol .slider { width: 96px; }
+  .vault-player .bar .ticks { align-items: center; }
+  .vault-player .bar .ticks span { margin-top: 0; }
+  .vault-player .bar-input,
+  .vault-player .vol .vol-input { touch-action: none; }
+  .vault-player .bar-input::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: 14px; }
+  .vault-player .bar-input::-moz-range-thumb { width: 16px; height: 16px; }
+  .vault-player .vol .vol-input::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: 15px; }
+  .vault-player .vol .vol-input::-moz-range-thumb { width: 14px; height: 14px; }
+}
+
+/* Phone in landscape: one-row player. Phones have volume buttons, so the slider goes. */
+@media (min-width: 768px) and (max-height: 500px) and (pointer: coarse) {
+  :root { --touch-tabs-h: 44px; }
+  .vault-player .inner {
+    grid-template-columns: minmax(0, 200px) auto minmax(0, 1fr) auto;
+    grid-template-areas: "now ctrls seek right";
+    gap: 12px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .vault-player .now .title { font-size: 17px; }
+  .vault-player .progress { grid-template-columns: 36px 1fr 36px; }
+  .vault-player .vol { display: none; }
+}
+
+/* Spanned Surface Duo: keep the transport buttons out from behind the hinge. */
+@media (min-width: 768px) and (pointer: coarse) and (horizontal-viewport-segments: 2) {
+  .vault-player .inner {
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) auto calc(100vw - env(viewport-segment-right 0 0, 50vw) - 20px);
+  }
+}
+
+/* ---------------------------------------- ON-SCREEN KEYBOARD OPEN
+   Set by lib/hooks/use-keyboard-inset.ts. The pinned bars step aside so what
+   is left of the screen goes to the results. */
+[data-keyboard="open"] .vault-player,
+[data-keyboard="open"] .touch-nav,
+[data-keyboard="open"] .mv-dock { display: none; }
+[data-keyboard="open"] .mv { bottom: var(--kb-inset, 0px); }
+[data-keyboard="open"] .mv-scroll,
+[data-keyboard="open"] .mv-scroll.no-mini { padding-bottom: 16px; }
+[data-keyboard="open"] .mfx-sheet { bottom: var(--kb-inset, 0px); }
+[data-keyboard="open"] .vault-page.spine-layout .vault-main { padding-bottom: calc(var(--kb-inset, 0px) + 24px); }

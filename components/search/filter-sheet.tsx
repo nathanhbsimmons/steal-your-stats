@@ -5,6 +5,7 @@ import { buildCategories, type CategorySetters } from './categories'
 import type { RailFilters } from './use-search-state'
 import type { FacetOption } from './types'
 import type { ParsedToken } from '@/lib/search/query-parser'
+import { ChevronDownIcon, ChevronUpIcon } from '@/components/ui/media-icons'
 
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
@@ -84,7 +85,7 @@ export function FilterSheet({
                 >
                   <span className="sw" />{cat.name}
                   {cat.selectedCount > 0 && <span className="n">{cat.selectedCount}</span>}
-                  <span className="car">{isOpen ? '▲' : '▼'}</span>
+                  <span className="car">{isOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}</span>
                 </button>
                 {isOpen && (
                   <div className="gb">

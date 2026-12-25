@@ -14,6 +14,7 @@ import type { SummaryStats, GlobalStats } from '@/lib/services/realtime-song-fac
 import { getOfficialReleasesForDate } from '@/lib/official-releases'
 import { recordingLabel } from '@/lib/recording-label'
 import { ReleaseBadge, ReleaseLegend } from '@/components/ui/release-badge'
+import { PlayIcon } from '@/components/ui/media-icons'
 
 export function HomeClient({
   initialKpi,
@@ -228,7 +229,7 @@ export function HomeClient({
                 )}
                 <div className="actions">
                   <button className="btn primary" onClick={() => handlePlayShow()} disabled={isEnqueuing} style={isEnqueuing ? { opacity: 0.7 } : undefined}>
-                    <span className="play-tri">{isEnqueuing ? '…' : '▶'}</span> {isEnqueuing ? 'Loading…' : 'Play entire show'}
+                    <span className="play-tri">{isEnqueuing ? '…' : <PlayIcon />}</span> {isEnqueuing ? 'Loading…' : 'Play entire show'}
                   </button>
                   <Link href={`/show/${featured.date}`} className="btn ghost">
                     Open setlist ↗
@@ -287,7 +288,7 @@ export function HomeClient({
                           style={!inArchive ? { cursor: 'default', opacity: 0.4 } : undefined}
                         >
                           <span className="num">{String(ji + 1).padStart(2, '0')}</span>
-                          <span className="play-dot" style={!inArchive ? { visibility: 'hidden' } : undefined}>▶</span>
+                          <span className="play-dot" style={!inArchive ? { visibility: 'hidden' } : undefined}><PlayIcon /></span>
                           <Link
                             href={`/song/${encodeURIComponent(song)}`}
                             className="title"
@@ -342,7 +343,7 @@ export function HomeClient({
                   aria-label={`Play ${formatBonusTrackTitle(track)}`}
                 >
                   <span className="num" style={{ opacity: 0.35, fontSize: 13 }}>·</span>
-                  <span className="play-dot">▶</span>
+                  <span className="play-dot"><PlayIcon /></span>
                   <span className="title" style={{ fontStyle: 'italic', display: 'block' }}>{formatBonusTrackTitle(track)}</span>
                   <span className="chev" />
                   <span className="dur">{track.duration ? formatDuration(track.duration) : ''}</span>
@@ -376,7 +377,7 @@ export function HomeClient({
                   aria-label={`Play ${song}`}
                 >
                   <span className="num">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="play-dot">▶</span>
+                  <span className="play-dot"><PlayIcon /></span>
                   <Link
                     href={`/song/${encodeURIComponent(song)}`}
                     className="title"

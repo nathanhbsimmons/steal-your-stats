@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { CANONICAL_SONG_COUNT } from '@/lib/ids'
 import { SetlistBuilder } from './SetlistBuilder'
+import { CheckIcon, SearchIcon } from '@/components/ui/media-icons'
 
 const DOSSIER_SECTIONS = [
   { key: 'perf',      label: 'Performance facts',         on: true  },
@@ -157,7 +158,7 @@ export default function ExportPage() {
               <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 10 }}>Song Dossier — Markdown</div>
               <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.04em', color: 'var(--ink-3)', marginBottom: 6 }}>Choose a song</div>
               <div style={{ border: '1px solid var(--ink)', background: 'var(--paper)', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', marginBottom: 14 }}>
-                <span style={{ color: 'var(--ink-3)' }}>⌕</span>
+                <span style={{ color: 'var(--ink-3)' }}><SearchIcon /></span>
                 <input
                   value={songInput}
                   onChange={e => setSongInput(e.target.value)}
@@ -189,7 +190,7 @@ export default function ExportPage() {
                       color: 'var(--paper)', fontFamily: 'var(--mono)', fontSize: 10,
                       display: 'grid', placeItems: 'center', flexShrink: 0,
                     }}>
-                      {include[s.key] ? '✓' : ''}
+                      {include[s.key] ? <CheckIcon /> : null}
                     </span>
                     <span style={{
                       fontFamily: 'var(--serif-body)', fontSize: 14,

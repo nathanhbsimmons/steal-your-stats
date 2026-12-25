@@ -8,6 +8,7 @@ import {
   type SetKey, type SetlistEntry, type SetlistState, type SongHints,
 } from '@/lib/setlist-builder'
 import { toTitleCase } from '@/lib/utils'
+import { ChevronDownIcon, ChevronUpIcon } from '@/components/ui/media-icons'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -359,7 +360,7 @@ function SetSection({
                     opacity: i === 0 ? 0.3 : 1,
                   }}
                 >
-                  ▲
+                  <ChevronUpIcon />
                 </button>
                 <button
                   type="button"
@@ -373,7 +374,7 @@ function SetSection({
                     opacity: i === songs.length - 1 ? 0.3 : 1,
                   }}
                 >
-                  ▼
+                  <ChevronDownIcon />
                 </button>
               </span>
 

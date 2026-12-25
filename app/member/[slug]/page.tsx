@@ -4,6 +4,7 @@ import { realtimeSongFactsService } from '@/lib/services/realtime-song-facts'
 import { PlayShowButton } from '@/components/member/play-show-button'
 import { MemberShowBrowser } from '@/components/member/member-show-browser'
 import { MEMBERS, ERA_INFO } from '@/lib/members'
+import { PlayIcon } from '@/components/ui/media-icons'
 
 interface YearCount { year: number; count: number }
 
@@ -94,7 +95,7 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
             <Link href={`/eras?focus=${member.eraId}`} className="btn ghost">
               ⟶ View era · {era?.name ?? member.eraId}
             </Link>
-            <PlayShowButton show={member.signatureShows[0]} label="▶ Play featured show" className="btn primary" />
+            <PlayShowButton show={member.signatureShows[0]} label={<><PlayIcon /> Play featured show</>} className="btn primary" />
           </div>
         </div>
       </div>
@@ -124,7 +125,7 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
       <div className="sig-shows">
         {member.signatureShows.map((s, i) => (
           <div key={s.date} className="sig-show">
-            <PlayShowButton show={s} label="▶" className="sig-play" title="Play show" />
+            <PlayShowButton show={s} label={<PlayIcon />} className="sig-play" title="Play show" />
             <div className="meta">
               <div className="idx">№ {String(i + 1).padStart(2, '0')}</div>
               <div className="date">{s.date}</div>

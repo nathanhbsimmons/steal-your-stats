@@ -7,6 +7,7 @@ import { usePlayer } from '@/lib/contexts/player-context'
 import { Track } from '@/components/ui/audio-player-dock'
 import type { FirstLastFacts, PositionFacts, VersionsFacts, VersionTrack, ShowRef } from '@/lib/services/realtime-song-facts'
 import { getEraForYear } from '@/lib/eras'
+import { PauseIcon, PlayIcon } from '@/components/ui/media-icons'
 
 async function resolveArchiveShow(showRef: { date: string; venue: string; city: string }) {
   const r = await fetch('/api/archive/resolve-show', {
@@ -274,7 +275,7 @@ export function SongDetailClient({
             <span className="btn" aria-disabled="true" style={{ opacity: 0.5, cursor: 'default' }}>Last show ⟶</span>
           )}
           <button className="btn primary" onClick={handlePlayLongest}>
-            <span className="play-tri">▶</span> Play longest version
+            <span className="play-tri"><PlayIcon /></span> Play longest version
           </button>
           {playError && (
             <span style={{ fontFamily: 'var(--serif-body)', fontStyle: 'italic', fontSize: 13, color: 'var(--bad, #a83919)', lineHeight: 1.3 }}>
@@ -452,8 +453,9 @@ export function SongDetailClient({
                           <button
                             className={`tbl-play${isCurrentlyPlaying && isPlaying ? ' playing' : ''}`}
                             onClick={e => { e.stopPropagation(); handlePlayTrack(t) }}
+                            aria-label={`${isCurrentlyPlaying && isPlaying ? 'Pause' : 'Play'} version from ${t.showDate}`}
                           >
-                            {isCurrentlyPlaying && isPlaying ? '❚❚' : '▶'}
+                            {isCurrentlyPlaying && isPlaying ? <PauseIcon /> : <PlayIcon />}
                           </button>
                         </td>
                       </tr>
