@@ -188,8 +188,8 @@ export function MemberShowBrowser({
               <tr>
                 <th>#</th>
                 <th>Date</th>
-                <th style={{ width: '1%', whiteSpace: 'nowrap', paddingRight: 48 }}>Venue</th>
-                <th style={{ width: '1%', whiteSpace: 'nowrap', paddingRight: 48 }}>City</th>
+                <th className="place">Venue</th>
+                <th className="place">City</th>
                 <th>Release</th>
                 <th className="r">Songs</th>
                 <th className="r">Play</th>
@@ -203,10 +203,10 @@ export function MemberShowBrowser({
                 <tr key={show.date}>
                   <td className="num">{String((browsePage - 1) * PER_PAGE + i + 1).padStart(2, '0')}</td>
                   <td><span className="title">{show.date}</span></td>
-                  <td style={{ whiteSpace: 'nowrap', paddingRight: 48 }}>
+                  <td className="place">
                     <span style={{ fontFamily: 'var(--serif-body)', fontStyle: 'italic', fontSize: 14 }}>{show.venue}</span>
                   </td>
-                  <td style={{ whiteSpace: 'nowrap', paddingRight: 48 }}>{show.city}{show.state ? `, ${show.state}` : ''}</td>
+                  <td className="place">{show.city}{show.state ? `, ${show.state}` : ''}</td>
                   <td style={{ verticalAlign: 'middle' }}>
                     {releases.length > 0 && <ReleaseBadge releases={releases} size="xs" />}
                   </td>

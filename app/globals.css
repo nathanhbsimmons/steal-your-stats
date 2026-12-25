@@ -1367,6 +1367,9 @@ p { margin: 0; }
 .tbl tbody tr.hi { background: rgba(168, 57, 31, 0.06); }
 .tbl tbody tr.hi td:first-child { border-left: 3px solid var(--rust); padding-left: 10px; }
 
+/* stats page: donut + leaderboard side by side */
+.stats-pair { display: grid; grid-template-columns: 1fr 1.2fr; gap: 28px; margin-top: 24px; }
+
 /* filter input */
 .filter-input {
   display: flex; align-items: center; gap: 8px;
@@ -2047,6 +2050,8 @@ p { margin: 0; }
 }
 
 /* play/open buttons inside member browse table */
+.member-tbl .place { white-space: nowrap; padding-right: 48px; }
+.member-tbl th.place { width: 1%; }
 .member-tbl .row-play {
   width: 26px; height: 26px;
   border-radius: 50%;

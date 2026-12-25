@@ -277,7 +277,7 @@ export default function StatsPage() {
         </>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 28, marginTop: 24 }}>
+      <div className="stats-pair">
         {/* Donut — position breakdown with song search */}
         <div>
           <div className="section-head" style={{ marginTop: 0 }}>

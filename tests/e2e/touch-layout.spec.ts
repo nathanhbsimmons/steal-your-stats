@@ -48,6 +48,14 @@ for (const [name, viewport] of Object.entries(WIDE)) {
       }).toPass()
     })
 
+    for (const path of ['/stats', '/member/jerry-garcia']) {
+      test(`${path} fits the screen width`, async ({ page }) => {
+        await page.goto(path)
+        await page.waitForLoadState('networkidle')
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+      })
+    }
+
     test('page content lines up with the header', async ({ page }) => {
       await page.goto('/show/1977-05-08')
       const band = await box(page, '.top-band')

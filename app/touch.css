@@ -17,6 +17,11 @@
   .page-grid { grid-template-columns: minmax(0, 1fr); }
   .page-grid:not(.wide) > .col:first-child { padding-right: 0; }
   .page-grid:not(.wide) > .col + .col { padding-left: 22px; border-left: 0; border-top: 1px solid var(--rule); }
+
+  .stats-pair { grid-template-columns: minmax(0, 1fr); }
+  .member-tbl .place { white-space: normal; padding-right: 16px; }
+  .member-tbl th.place { width: auto; }
+  .member-tbl .title { white-space: nowrap; }
 }
 
 /* Player on two rows, so the seek bar gets the full width. */
