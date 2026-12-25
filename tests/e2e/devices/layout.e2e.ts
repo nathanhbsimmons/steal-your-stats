@@ -24,8 +24,9 @@ async function expectOnScreen(browser: Browser, control: Locator) {
   const box = (await control.boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.y).toBeGreaterThanOrEqual(0)
-  expect(box.x + box.width).toBeLessThanOrEqual(width)
-  expect(box.y + box.height).toBeLessThanOrEqual(height)
+  // Firefox snaps a box to device pixels, which at three per CSS pixel can add a fraction.
+  expect(box.x + box.width).toBeLessThan(width + 0.5)
+  expect(box.y + box.height).toBeLessThan(height + 0.5)
 }
 
 const everywhere = [
