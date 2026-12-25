@@ -66,7 +66,11 @@ jobs:
       # No SETLISTFM_API_KEY: the pages render from the setlist data in the repository.
       - run: pnpm build
 
-      - run: pnpm test:e2e${{ matrix.suite == 'devices' && ':devices' || '' }} --workers 2 --reporter list,junit
+      # Firefox has no WebGL on Linux without a display, and the tour map needs it.
+      - run: >-
+          ${{ matrix.browser == 'firefox' && 'xvfb-run -a' || '' }}
+          pnpm test:e2e${{ matrix.suite == 'devices' && ':devices' || '' }}
+          --workers 2 --reporter list,junit ${{ matrix.browser == 'firefox' && '--headed' || '' }}
 
       # One trace.md per test, with a screenshot of each failure.
       - uses: actions/upload-artifact@v4

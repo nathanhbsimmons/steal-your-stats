@@ -202,7 +202,7 @@ pnpm test test/utils.test.ts
 
 Install the browser once with `pnpm exec e2e-web install chromium`. e2e needs Node 22.22.3 or later, or 24.8 or later.
 
-- `E2E_BROWSER=firefox` or `E2E_BROWSER=webkit` (Safari's engine) runs either set in that browser, after `pnpm exec e2e-web install <name>`. CI runs both sets in all three.
+- `E2E_BROWSER=firefox` or `E2E_BROWSER=webkit` (Safari's engine) runs either set in that browser, after `pnpm exec e2e-web install <name>`. CI runs both sets in all three. On Linux the tour map tests need Firefox on a display: `xvfb-run -a pnpm test:e2e --headed`.
 - The "End-to-end tests" workflow can be started by hand with pull request numbers, to test those pull requests merged with the chosen branch.
 - The tests start `pnpm dev`, or use the server already running on port 3000. In CI they use `pnpm start`, so build first.
 - One file or one screen: `pnpm test:e2e tests/e2e/home.e2e.ts`, `pnpm test:e2e:devices --target ipad-mini`.
