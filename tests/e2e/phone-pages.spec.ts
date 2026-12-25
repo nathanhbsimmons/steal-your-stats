@@ -31,7 +31,7 @@ for (const [name, viewport] of Object.entries(SCREENS)) {
       test(`${path} shows its page and fits the screen`, async ({ page }) => {
         await page.goto(path)
         await expect(page.locator('.vault-main').getByText(text).first()).toBeInViewport()
-        await expect(page.locator('.mv-tab.active')).toHaveText(/More/)
+        await expect(page.locator('.mv-dock .mv-tab.active')).toHaveText(/More/)
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
         expect(overflow).toBeLessThanOrEqual(0)
         // The end of the page clears the tab bar.
