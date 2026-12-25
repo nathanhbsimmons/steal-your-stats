@@ -2284,6 +2284,15 @@ button.mv-track-main { cursor: pointer; }
   .tour-tbl :is(th, td):nth-child(4) { display: none; }
   .tour-tbl tbody td.num { width: 92px; }
   .phone-page .tour-map-box { height: clamp(340px, 62dvh, 620px); scroll-margin: 44px 0 calc(var(--mv-chrome-h) + var(--safe-b) + 8px); }
+  /* Sideways phone: dragging on the map moves the map, so leave page around it to scroll by. */
+  @media (max-height: 480px) {
+    .phone-page .tour-map-box { height: max(200px, 60dvh); }
+    .phone-page .tour-pop { max-height: calc(100% - 16px); }
+    /* The year and the view share one line; playback moves clear of back-to-top. */
+    .phone-page .tour-overlay.left .tour-panel { flex-wrap: nowrap; }
+    .phone-page .tour-overlay.left .tour-year { flex: 1 1 0; min-width: 0; }
+    .phone-page .tour-overlay.right { right: auto; left: 10px; top: auto; bottom: 10px; }
+  }
   .phone-page .tour-btn { min-width: 44px; height: 44px; }
   .phone-page .tour-year input { height: 44px; }
   .phone-page .tour-pop-close { width: 44px; height: 44px; top: 0; right: 0; }
@@ -2322,6 +2331,10 @@ button.mv-track-main { cursor: pointer; }
   .phone-page .member-card .stats > span { align-self: start !important; }
 
   .phone-page .member-hero { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  /* Wide enough for the portrait beside the text; at full width it would crop the face. */
+  @media (min-width: 480px) {
+    .phone-page .member-hero { grid-template-columns: 220px minmax(0, 1fr); }
+  }
   .phone-page .member-hero .title-block h2 { font-size: 42px; }
   .phone-page .member-hero .facts { grid-template-columns: 1fr 1fr; gap: 12px 0; }
   .phone-page .member-hero .facts > div:nth-child(odd) { padding-left: 0; }

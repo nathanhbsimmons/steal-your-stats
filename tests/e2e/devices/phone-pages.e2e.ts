@@ -77,3 +77,36 @@ test('a setlist can be built and reordered without dragging', async ({ app, brow
   await screen.getByRole('button', { name: 'Move Althea up' }).tap()
   await expect(rows.first()).toContainText('Althea')
 })
+
+test('the tour map leaves page to scroll by, and its buttons are clear of back-to-top', async ({ app, browser }) => {
+  await app.open('/tour-map')
+  await waitForReact(browser)
+  if (await wide(browser)) return
+  await expect(browser.locator('.tour-map-box .tour-play')).toBeVisible()
+  await expect.poll(() => browser.evaluate(() => {
+    document.querySelector('.tour-map-box')!.scrollIntoView({ block: 'start', behavior: 'instant' })
+    return !!document.querySelector('.mv-back-to-top')
+  })).toBe(true)
+  const { page, overlap } = await browser.evaluate(() => {
+    const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+    const play = rect('.tour-play')
+    const up = rect('.mv-back-to-top')
+    return {
+      // The map takes every drag, so this strip under it is what scrolls the page.
+      page: rect('.mv-dock').top - rect('.tour-map-box').bottom,
+      overlap: play.right > up.left && play.left < up.right && play.bottom > up.top && play.top < up.bottom,
+    }
+  })
+  expect(page).toBeGreaterThan(40)
+  expect(overlap).toBe(false)
+})
+
+test('a member portrait is not cropped to a strip', async ({ app, browser }) => {
+  await app.open('/member/jerry-garcia')
+  await waitForReact(browser)
+  await expect(browser.locator('.portrait-lg')).toBeVisible()
+  expect(await browser.evaluate(() => {
+    const box = document.querySelector('.portrait-lg')!.getBoundingClientRect()
+    return box.width / box.height
+  })).toBeLessThan(1.6)
+})
