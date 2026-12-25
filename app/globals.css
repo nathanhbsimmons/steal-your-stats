@@ -1351,6 +1351,7 @@ p { margin: 0; }
    TABLES
    ============================================================ */
 .tbl { width: 100%; border-collapse: collapse; font-family: var(--serif-body); font-size: 14.5px; }
+.phone-only { display: none !important; } /* shown below 768px, app/mobile.css */
 .tbl thead th {
   font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--ink-3); text-align: left; font-weight: 500;
@@ -1646,6 +1647,9 @@ p { margin: 0; }
 .export-tab { font-family: var(--serif-display); font-size: 20px; background: transparent; border: 0; border-right: 1px solid var(--rule); padding: 10px 18px; cursor: pointer; color: var(--ink-3); letter-spacing: -0.005em; }
 .export-tab.active { color: var(--ink); border-bottom: 3px solid var(--rust); margin-bottom: -1px; }
 .export-tab:hover { background: var(--hi); }
+.export-cols { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 28px; }
+.builder-cols { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
+.builder-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 
 .dossier-check-input:focus-visible + .dossier-check-box {
   outline: var(--focus-ring);
@@ -1685,6 +1689,8 @@ p { margin: 0; }
    TIMELINE (eras)
    ============================================================ */
 .timeline { display: flex; height: 36px; border: 1.5px solid var(--ink); margin: 6px 0 12px; background: var(--paper-2); }
+/* focus panel: signature jam | debuts | show length */
+.era-focus { display: grid; grid-template-columns: 1fr 1.2fr 1fr; }
 .timeline .seg { position: relative; border-right: 1px solid var(--ink); }
 .timeline .seg:last-child { border-right: 0; }
 .timeline .seg::before { content: ""; position: absolute; inset: 0; }

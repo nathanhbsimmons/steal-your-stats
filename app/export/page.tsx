@@ -147,7 +147,7 @@ export default function ExportPage() {
 
       {/* Data Export tab */}
       {tab === 'data' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: 28, marginTop: 4 }}>
+        <div className="export-cols" style={{ marginTop: 4 }}>
 
           {/* Left — builder controls */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>

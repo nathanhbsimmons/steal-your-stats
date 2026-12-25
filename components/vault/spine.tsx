@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { CANONICAL_SONG_COUNT } from '@/lib/ids'
 
 // Replaces components/vault/chapters.tsx + the search box in masthead.tsx.
-const CHAPTERS = [
+export const CHAPTERS = [
   { id: 'home',    num: 'I',    label: 'Home',         href: '/',        badge: null },
   { id: 'search',  num: 'II',   label: 'Search',       href: '/search',  badge: null },
   { id: 'songs',   num: 'III',  label: 'Songs',        href: '/songs',   badge: String(CANONICAL_SONG_COUNT) },
