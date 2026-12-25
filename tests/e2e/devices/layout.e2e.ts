@@ -54,10 +54,11 @@ test.describe('Pages fit the screen', () => {
         // Nothing to show, but the visitor can still leave.
         await expectOnScreen(browser, browser.locator('.mv-tab').first())
       } else {
-        // MobileShell's header alone is about 60 characters.
+        // An empty screen still shows MobileShell's header: at most 60 characters. The shortest
+        // real page, /search with the masthead hidden on a short screen, has about 100.
         await expect.poll(() => browser.evaluate(
           selector => document.querySelector<HTMLElement>(selector)!.innerText.length, content,
-        )).toBeGreaterThan(100)
+        )).toBeGreaterThan(80)
       }
       await expectNoPageErrors(browser)
       expect(await browser.evaluate(selector => {
