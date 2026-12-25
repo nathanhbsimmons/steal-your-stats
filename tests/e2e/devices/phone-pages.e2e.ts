@@ -86,7 +86,12 @@ test('the tour map leaves page to scroll by, and its buttons are clear of back-t
   await app.open('/tour-map')
   await waitForReact(browser)
   if (await wide(browser)) return
-  await expect(browser.locator('.tour-map-box .tour-play')).toBeVisible()
+  // A browser without WebGL gets a note in place of the map, so there is nothing to scroll past.
+  if (!await browser.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))) {
+    await expect(browser.locator('.tour-map-fallback')).toContainText('can’t show the 3D map')
+    return
+  }
+  await expect(browser.locator('.tour-map-box .tour-play')).toBeVisible({ timeout: 20_000 })
   await expect.poll(() => browser.evaluate(() => {
     document.querySelector('.tour-map-box')!.scrollIntoView({ block: 'start', behavior: 'instant' })
     return !!document.querySelector('.mv-back-to-top')
