@@ -189,7 +189,7 @@ pnpm test:run     # Single test run
 pnpm test:ui      # Vitest UI dashboard
 pnpm test:e2e           # Browser tests at desktop size
 pnpm test:e2e:devices   # Layout and player on phone, Surface Duo and iPad Mini sizes, with touch
-pnpm test:playwright    # The older Playwright tests, kept until they are removed
+pnpm test:playwright    # Any test still written for Playwright (*.spec.ts)
 ```
 
 Run a single test file:
