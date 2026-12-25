@@ -31,11 +31,11 @@ async function expectOnScreen(browser: Browser, control: Locator) {
 const everywhere = [
   '/', '/songs', '/song/Dark%20Star', '/shows', '/shows/1977', '/show/1977-05-08', '/stats', '/search', '/support',
 ]
-// MobileShell has no screen for these yet: a phone shows only the header and
-// the tabs. Move a page to `everywhere` once it gets one.
-const wideOnly = [
+// MobileShell has no screen of its own for these: on a phone the ordinary page
+// shows between the phone header and the tabs (lib/mobile-routes.ts).
+const phonePages = [
   '/recent', '/artists', '/member/jerry-garcia', '/venues', '/venues/fillmore-east-new-york',
-  '/eras', '/eras/europe72', '/tour-map', '/export',
+  '/eras', '/eras/europe72', '/tour-map', '/export', '/no-such-page',
 ]
 // Known bug: on some of the wide touch screens these pages are wider than the screen, so the page
 // scrolls sideways. Remove a page once it fits; the check then keeps it that way.
@@ -49,20 +49,25 @@ test.beforeEach(async ({ browser }) => {
 })
 
 test.describe('Pages fit the screen', () => {
-  for (const path of [...everywhere, ...wideOnly]) {
+  for (const path of [...everywhere, ...phonePages]) {
     test(`${path} ${knownTooWide.includes(path) ? 'has content' : 'has content, fits the width'} and throws no errors`, async ({ app, browser }) => {
       await app.open(path)
       await waitForReact(browser)
       const mobile = await isMobile(browser)
-      const content = mobile ? '.mv-scroll' : '.vault-main'
-      if (mobile && wideOnly.includes(path)) {
-        // Nothing to show, but the visitor can still leave.
-        await expectOnScreen(browser, browser.locator('.mv-tab').first())
-      } else {
-        // MobileShell's header alone is about 60 characters.
-        await expect.poll(() => browser.evaluate(
-          selector => document.querySelector<HTMLElement>(selector)!.innerText.length, content,
-        )).toBeGreaterThan(100)
+      const onPhonePage = mobile && phonePages.includes(path)
+      const content = mobile && !onPhonePage ? '.mv-scroll' : '.vault-main'
+      // MobileShell's header alone is about 60 characters.
+      await expect.poll(() => browser.evaluate(
+        selector => document.querySelector<HTMLElement>(selector)!.innerText.length, content,
+      )).toBeGreaterThan(100)
+      if (onPhonePage) {
+        await expectOnScreen(browser, browser.locator('.mv-dock .mv-tab.active').filter({ hasText: 'More' }))
+        // The end of the page clears the tabs.
+        await expect.poll(() => browser.evaluate(() => {
+          scrollTo(0, document.documentElement.scrollHeight)
+          const bottom = document.querySelector('.vault-main .page-grid')!.getBoundingClientRect().bottom
+          return bottom - document.querySelector('.mv-dock')!.getBoundingClientRect().top
+        })).toBeLessThanOrEqual(0)
       }
       await expectNoPageErrors(browser)
       if (!mobile && knownTooWide.includes(path)) return
