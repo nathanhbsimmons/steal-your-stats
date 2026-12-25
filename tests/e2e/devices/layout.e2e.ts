@@ -48,6 +48,15 @@ test.beforeEach(async ({ browser }) => {
   await browser.route('**/api/songs**', r => r.fulfill({ json: mockSongsList }))
 })
 
+// Without this the wide screens would show the desktop layout and test nothing new.
+test('the page sees a touch screen', async ({ app, browser }) => {
+  await app.open('/')
+  expect(await browser.evaluate(() => ({
+    coarse: matchMedia('(pointer: coarse)').matches,
+    noHover: matchMedia('(hover: none)').matches,
+  }))).toEqual({ coarse: true, noHover: true })
+})
+
 test.describe('Pages fit the screen', () => {
   for (const path of [...everywhere, ...wideOnly]) {
     test(`${path} ${knownTooWide.includes(path) ? 'has content' : 'has content, fits the width'} and throws no errors`, async ({ app, browser }) => {
