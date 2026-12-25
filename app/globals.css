@@ -1650,6 +1650,10 @@ p { margin: 0; }
 .export-cols { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 28px; }
 .builder-cols { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
 .builder-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* Beside the sidebar, a second column this narrow would leave no room for song titles. */
+@media (max-width: 999px) {
+  .export-cols, .builder-cols { grid-template-columns: minmax(0, 1fr); }
+}
 
 .dossier-check-input:focus-visible + .dossier-check-box {
   outline: var(--focus-ring);
