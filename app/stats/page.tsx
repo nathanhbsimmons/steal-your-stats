@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { fetcher, swrOpts } from '@/lib/swr-fetcher'
 import { CANONICAL_SONG_COUNT } from '@/lib/ids'
 import { toRoman } from '@/lib/roman'
+import { SearchIcon } from '@/components/ui/media-icons'
 
 interface YearCount { year: number; count: number }
 interface LeaderEntry { name: string; count: number; pct: number }
@@ -276,7 +277,7 @@ export default function StatsPage() {
         </>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 28, marginTop: 24 }}>
+      <div className="stats-pair">
         {/* Donut — position breakdown with song search */}
         <div>
           <div className="section-head" style={{ marginTop: 0 }}>
@@ -297,7 +298,7 @@ export default function StatsPage() {
                   border: '1.5px solid var(--gray)', borderRadius: 8,
                   padding: '5px 10px', background: 'var(--paper)',
                 }}>
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>⌕</span>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}><SearchIcon /></span>
                   <input
                     ref={inputRef}
                     type="text"

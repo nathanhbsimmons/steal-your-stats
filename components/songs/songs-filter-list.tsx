@@ -3,6 +3,7 @@
 import React, { useMemo, useState, useRef } from 'react'
 import Link from 'next/link'
 import type { SongCatalogEntry } from '@/lib/ids'
+import { SearchIcon } from '@/components/ui/media-icons'
 
 function groupByLetter(songs: SongCatalogEntry[]): Map<string, SongCatalogEntry[]> {
   const groups = new Map<string, SongCatalogEntry[]>()
@@ -45,7 +46,7 @@ export function SongsFilterList({ allSongs }: { allSongs: SongCatalogEntry[] }) 
         </div>
         <div className="toolbar">
           <div className="filter-input" style={{ maxWidth: 280 }}>
-            <span style={{ color: 'var(--ink-3)' }}>⌕</span>
+            <span style={{ color: 'var(--ink-3)' }}><SearchIcon /></span>
             <input
               ref={inputRef}
               value={query}

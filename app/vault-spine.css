@@ -13,7 +13,7 @@
 
 /* ---- sidebar ---- */
 /* Full viewport height so the double rule runs to the fold; the fixed player (z 50) sits over its foot. */
-.spine-wrap{position:sticky;top:0;height:100vh;z-index:30}
+.spine-wrap{position:sticky;top:0;height:100vh;height:100dvh;z-index:30}
 .spine{height:100%;overflow-y:auto;box-sizing:border-box;border-right:4px double var(--ink);background:var(--paper-2);padding:16px 18px calc(var(--vault-player-bar-h, 88px) + 16px);display:flex;flex-direction:column;gap:16px}
 .spine-wm{font-family:var(--serif-display);font-size:26px;line-height:1;letter-spacing:-0.01em;color:var(--ink);text-decoration:none;white-space:nowrap;font-feature-settings:"lnum"}
 .spine-wm .your{font-style:italic;color:var(--rust);padding:0 1px}

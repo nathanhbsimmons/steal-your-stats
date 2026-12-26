@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { DM_Serif_Display, Bodoni_Moda, Crimson_Pro, JetBrains_Mono, UnifrakturMaguntia } from "next/font/google";
 import { VaultShell } from "@/components/vault/vault-shell";
 import { SITE_URL } from "@/lib/site-config";
@@ -6,6 +6,7 @@ import "./globals.css";
 import "./vault-spine.css";
 import "./support.css";
 import "./mobile.css";
+import "./touch.css";
 
 const dmSerifDisplay = DM_Serif_Display({
   subsets: ["latin"],
@@ -69,6 +70,14 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  // Android: shrink the page for the on-screen keyboard instead of covering it.
+  interactiveWidget: "resizes-content",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -77,7 +86,6 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={fontVariables}>
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
       </head>

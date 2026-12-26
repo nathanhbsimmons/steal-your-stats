@@ -6,9 +6,11 @@ import { MobilePageHeader } from '@/components/mobile/mobile-shell'
 import { hasMobileScreen } from '@/lib/mobile-routes'
 import { PlayerProvider } from '@/lib/contexts/player-context'
 import { Spine } from './spine'
+import { TouchNav } from './touch-nav'
 import { TopBand } from './top-band'
 import { Colophon } from './colophon'
 import { VaultPlayer } from './vault-player'
+import { useKeyboardInset } from '@/lib/hooks/use-keyboard-inset'
 import { MobileShell } from '@/components/mobile/mobile-shell'
 
 const WIDE_ROUTES = new Set([
@@ -59,6 +61,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 }
 
 export function VaultShell({ children }: { children: React.ReactNode }) {
+  useKeyboardInset()
   return (
     <PlayerProvider>
       <ShellInner>{children}</ShellInner>
@@ -67,6 +70,7 @@ export function VaultShell({ children }: { children: React.ReactNode }) {
           inside a display:none ancestor on mobile. The mobile shell (z-index 999)
           visually covers the desktop player UI on small screens. */}
       <VaultPlayer />
+      <TouchNav />
     </PlayerProvider>
   )
 }

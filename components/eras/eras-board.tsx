@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { PlayIcon } from '@/components/ui/media-icons'
 
 interface YearCount { year: number; count: number }
 
@@ -244,7 +245,7 @@ export function ErasBoard({ showsPerYear }: { showsPerYear: YearCount[] }) {
               <div style={{ fontFamily: 'var(--serif-display)', fontSize: 20, color: 'var(--ink)', lineHeight: 1.1 }}>{content.sig}</div>
               <div style={{ fontFamily: 'var(--mono)', fontSize: 26, color: 'var(--rust)', letterSpacing: '-0.02em', marginTop: 6 }}>{content.sigDuration}</div>
               <Link href={content.sigLink} className="btn" style={{ marginTop: 14, display: 'inline-flex', textDecoration: 'none', fontSize: 15 }}>
-                ▶ Play
+                <PlayIcon /> Play
               </Link>
             </div>
             <div style={{ padding: '18px 20px', borderRight: '1px solid var(--rule)' }}>

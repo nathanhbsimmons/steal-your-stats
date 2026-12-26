@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { CANONICAL_SONG_COUNT } from '@/lib/ids'
+import { MailIcon, SearchIcon } from '@/components/ui/media-icons'
 
 // Replaces components/vault/chapters.tsx + the search box in masthead.tsx.
 export const CHAPTERS = [
@@ -90,10 +91,10 @@ export function Spine({ search, setSearch, folded, setFolded }: SpineProps) {
         </Link>
 
         {folded ? (
-          <button type="button" className="spine-search-icon" aria-label="Search" onMouseEnter={showTip('Search ⌘K')} onMouseLeave={hideTip} onFocus={showTip('Search ⌘K')} onBlur={hideTip} onClick={() => router.push('/search')}>⌕</button>
+          <button type="button" className="spine-search-icon" aria-label="Search" onMouseEnter={showTip('Search ⌘K')} onMouseLeave={hideTip} onFocus={showTip('Search ⌘K')} onBlur={hideTip} onClick={() => router.push('/search')}><SearchIcon /></button>
         ) : (
           <label className="spine-search">
-            <span className="g" aria-hidden="true">⌕</span>
+            <span className="g" aria-hidden="true"><SearchIcon /></span>
             <input
               ref={inputRef}
               value={search}
@@ -137,7 +138,7 @@ export function Spine({ search, setSearch, folded, setFolded }: SpineProps) {
             onFocus={showTip('Support & feedback')}
             onBlur={hideTip}
           >
-            {folded ? '✉' : 'Support & feedback'}
+            {folded ? <MailIcon /> : 'Support & feedback'}
           </Link>
         </div>
       </aside>

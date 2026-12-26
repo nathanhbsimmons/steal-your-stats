@@ -24,8 +24,9 @@ async function expectOnScreen(browser: Browser, control: Locator) {
   const box = (await control.boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.y).toBeGreaterThanOrEqual(0)
-  expect(box.x + box.width).toBeLessThanOrEqual(width)
-  expect(box.y + box.height).toBeLessThanOrEqual(height)
+  // Firefox snaps a box to device pixels, which at three per CSS pixel can add a fraction.
+  expect(box.x + box.width).toBeLessThan(width + 0.5)
+  expect(box.y + box.height).toBeLessThan(height + 0.5)
 }
 
 const everywhere = [
@@ -37,29 +38,34 @@ const phonePages = [
   '/recent', '/artists', '/member/jerry-garcia', '/venues', '/venues/fillmore-east-new-york',
   '/eras', '/eras/europe72', '/tour-map', '/export', '/no-such-page',
 ]
-// Known bug: on some of the wide touch screens these pages are wider than the screen, so the page
-// scrolls sideways. Remove a page once it fits; the check then keeps it that way.
-const knownTooWide = [
-  '/song/Dark%20Star', '/shows', '/shows/1977', '/stats', '/member/jerry-garcia', '/eras', '/eras/europe72', '/export',
-]
 
 test.beforeEach(async ({ browser }) => {
   await mockAllApis(browser)
   await browser.route('**/api/songs**', r => r.fulfill({ json: mockSongsList }))
 })
 
+// Without this the wide screens would show the desktop layout and test nothing new.
+test('the page sees a touch screen', async ({ app, browser }) => {
+  await app.open('/')
+  expect(await browser.evaluate(() => ({
+    coarse: matchMedia('(pointer: coarse)').matches,
+    noHover: matchMedia('(hover: none)').matches,
+  }))).toEqual({ coarse: true, noHover: true })
+})
+
 test.describe('Pages fit the screen', () => {
   for (const path of [...everywhere, ...phonePages]) {
-    test(`${path} ${knownTooWide.includes(path) ? 'has content' : 'has content, fits the width'} and throws no errors`, async ({ app, browser }) => {
+    test(`${path} has content, fits the width and throws no errors`, async ({ app, browser }) => {
       await app.open(path)
       await waitForReact(browser)
       const mobile = await isMobile(browser)
       const onPhonePage = mobile && phonePages.includes(path)
       const content = mobile && !onPhonePage ? '.mv-scroll' : '.vault-main'
-      // MobileShell's header alone is about 60 characters.
+      // An empty screen still shows the phone header: at most 60 characters. The shortest real
+      // page, /search with the masthead hidden on a short screen, has about 100.
       await expect.poll(() => browser.evaluate(
         selector => document.querySelector<HTMLElement>(selector)!.innerText.length, content,
-      )).toBeGreaterThan(100)
+      )).toBeGreaterThan(80)
       if (onPhonePage) {
         await expectOnScreen(browser, browser.locator('.mv-dock .mv-tab.active').filter({ hasText: 'More' }))
         // The end of the page clears the tabs.
@@ -70,7 +76,6 @@ test.describe('Pages fit the screen', () => {
         })).toBeLessThanOrEqual(0)
       }
       await expectNoPageErrors(browser)
-      if (!mobile && knownTooWide.includes(path)) return
       expect(await browser.evaluate(selector => {
         const box = document.querySelector(selector)!
         return Math.max(box.scrollWidth - box.clientWidth, document.documentElement.scrollWidth - innerWidth)

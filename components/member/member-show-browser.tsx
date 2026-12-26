@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { PlayShowButton } from '@/components/member/play-show-button'
 import { getOfficialReleasesForDate } from '@/lib/official-releases'
 import { ReleaseBadge, ReleaseLegend } from '@/components/ui/release-badge'
+import { PlayIcon } from '@/components/ui/media-icons'
 
 interface YearCount { year: number; count: number }
 
@@ -187,8 +188,8 @@ export function MemberShowBrowser({
               <tr>
                 <th>#</th>
                 <th>Date</th>
-                <th style={{ width: '1%', whiteSpace: 'nowrap', paddingRight: 48 }}>Venue</th>
-                <th style={{ width: '1%', whiteSpace: 'nowrap', paddingRight: 48 }}>City</th>
+                <th className="place">Venue</th>
+                <th className="place">City</th>
                 <th>Release</th>
                 <th className="r">Songs</th>
                 <th className="r">Play</th>
@@ -202,16 +203,16 @@ export function MemberShowBrowser({
                 <tr key={show.date}>
                   <td className="num">{String((browsePage - 1) * PER_PAGE + i + 1).padStart(2, '0')}</td>
                   <td><span className="title">{show.date}</span></td>
-                  <td style={{ whiteSpace: 'nowrap', paddingRight: 48 }}>
+                  <td className="place">
                     <span style={{ fontFamily: 'var(--serif-body)', fontStyle: 'italic', fontSize: 14 }}>{show.venue}</span>
                   </td>
-                  <td style={{ whiteSpace: 'nowrap', paddingRight: 48 }}>{show.city}{show.state ? `, ${show.state}` : ''}</td>
+                  <td className="place">{show.city}{show.state ? `, ${show.state}` : ''}</td>
                   <td style={{ verticalAlign: 'middle' }}>
                     {releases.length > 0 && <ReleaseBadge releases={releases} size="xs" />}
                   </td>
                   <td className="r">{show.songCount || '—'}</td>
                   <td className="r">
-                    <PlayShowButton show={show} label="▶" className="row-play" title="Play show" />
+                    <PlayShowButton show={show} label={<PlayIcon />} className="row-play" title="Play show" />
                   </td>
                   <td className="r">
                     <Link href={`/show/${show.date}`} className="row-link">open ↗</Link>

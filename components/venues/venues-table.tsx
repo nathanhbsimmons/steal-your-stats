@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { slugifyVenue } from '@/lib/utils'
+import { SearchIcon } from '@/components/ui/media-icons'
 
 export interface VenueStat {
   name: string
@@ -58,7 +59,7 @@ export function VenuesTable({ initialVenues, initialTotal }: { initialVenues: Ve
         </div>
         <div className="toolbar">
           <div className="filter-input" style={{ maxWidth: 280 }}>
-            <span style={{ color: 'var(--ink-3)' }}>⌕</span>
+            <span style={{ color: 'var(--ink-3)' }}><SearchIcon /></span>
             <input
               value={query}
               onChange={e => setQuery(e.target.value)}
