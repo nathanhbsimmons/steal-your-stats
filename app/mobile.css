@@ -200,7 +200,7 @@
 }
 @keyframes mv-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion) {
-  .mv-reel .spokes, .mv-mini .stamp::after { animation: none !important; }
+  .mv-reel .spokes { animation: none !important; }
   .mv-status .dot { animation: none !important; }
 }
 
@@ -556,39 +556,11 @@ button.mv-track-main { cursor: pointer; }
   border-top: 3px double var(--ink);
   border-bottom: 1px solid var(--rule);
   display: grid;
-  grid-template-columns: 44px 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 10px;
   align-items: center;
-  padding: 0 14px;
+  padding: 0 14px 0 18px;
 }
-.mv-mini .stamp {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid var(--ink-2);
-  background: var(--paper-3);
-  display: grid;
-  place-items: center;
-  position: relative;
-  overflow: hidden;
-}
-.mv-mini .stamp::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 1px dashed rgba(26, 20, 12, 0.5);
-  border-radius: 50%;
-  animation: mv-spin 10s linear infinite;
-}
-.mv-mini .stamp::before {
-  content: "";
-  position: absolute;
-  width: 9px; height: 9px;
-  border-radius: 50%;
-  background: var(--ink-2);
-  z-index: 2;
-}
-.mv-mini.paused .stamp::after { animation-play-state: paused; }
 .mv-mini-open {
   min-width: 0;
   background: none;
@@ -608,8 +580,8 @@ button.mv-track-main { cursor: pointer; }
 }
 .mv-mini .title {
   font-family: var(--serif-body);
-  font-size: 14.5px;
-  line-height: 1.05;
+  font-size: 20px;
+  line-height: 1.2;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -618,11 +590,14 @@ button.mv-track-main { cursor: pointer; }
 }
 .mv-mini .sub {
   font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
+  font-size: 10px;
+  letter-spacing: 0.08em;
   color: var(--ink-3);
   text-transform: uppercase;
   margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mv-mini .pp {
   position: relative;
@@ -2252,17 +2227,33 @@ button.mv-track-main { cursor: pointer; }
   }
 
   /* ---- shared pieces ---- */
-  .phone-page .page-grid.wide .crumbs { padding: 0; flex-wrap: wrap; }
-  .phone-page .crumbs a { padding: 6px 0; }
+  /* The strip above names the page and has the Back button. */
+  .phone-page .crumbs { display: none; }
   .phone-page .page-grid.wide .page-head {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 0 0 12px;
-    margin-bottom: 14px;
+    gap: 6px;
+    padding: 0 0 10px;
+    margin-bottom: 12px;
   }
-  .phone-page .page-head h2 { font-size: 34px; }
+  .phone-page .page-head :is(.kicker, .toolbar:not(:has(.filter-input))) { display: none; }
+  .phone-page .page-head h2 { font-size: 28px; }
+  .phone-page .page-head .lede { font-size: 14px; line-height: 1.35; margin-top: 4px !important; }
+
+  /* Index pages start with their content, like Songs and Shows. The heading
+     stays for screen readers. */
+  .phone-index .page-grid.wide .page-head { display: block; position: relative; padding: 0; margin: 0; border: 0; }
+  .phone-index .page-head .toolbar { margin-bottom: 12px; }
+  .phone-index .page-head + .section-head { margin-top: 0; }
+  .phone-index .page-head > div:first-child,
+  .phone-index .tour-head :is(h2, .tour-about) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .phone-page .filter-input { max-width: none !important; width: 100%; min-height: 44px; }
-  .phone-page .kpi-row { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
   .phone-page .section-head { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
   .phone-page .section-head h3 { font-size: 24px; }
   .phone-page .section-head .descr { grid-column: 1 / -1; grid-row: 2; }
@@ -2276,10 +2267,19 @@ button.mv-track-main { cursor: pointer; }
   .venues-tbl :is(th, td):nth-child(5) { display: none; }
   .phone-page .venues-tbl tbody td:last-child, .phone-page .venues-tbl td.r { padding-right: 0; }
 
-  .phone-page .kpi-row .kpi:nth-child(2) { order: 3; grid-column: 1 / -1; border-right: 0; border-top: 1px solid var(--rule-soft); }
-  .phone-page .kpi-row .kpi:nth-child(3) { border-right: 0; }
+  /* One line with the count; the first row already names the most-played venue. */
+  .phone-page .kpi-row { display: block; border: 0; margin: 0 0 6px; }
+  .phone-page .kpi-row .kpi:not(:last-child) { display: none; }
+  .phone-page .kpi-row .kpi { display: flex; align-items: baseline; gap: 8px; padding: 0; }
+  .phone-page .kpi-row .kpi .label { margin: 0; }
+  .phone-page .kpi-row .kpi .val { font-size: 18px; line-height: 1; }
+  .phone-page .kpi-row .kpi .annot { margin: 0; }
 
   /* ---- tour map ---- */
+  .phone-page .tour-head { position: relative; padding: 0; margin: 0 0 10px; border: 0; }
+  .phone-page .tour-stats { gap: 20px; }
+  .phone-page .tour-stats > div { display: flex; align-items: baseline; gap: 6px; }
+  .phone-page .tour-stats dd { margin: 0; font-size: 18px; }
   .tour-tbl :is(th, td):nth-child(3),
   .tour-tbl :is(th, td):nth-child(4) { display: none; }
   .tour-tbl tbody td.num { width: 92px; }
@@ -2309,6 +2309,8 @@ button.mv-track-main { cursor: pointer; }
     border-bottom: 1px solid var(--rule);
     padding: 14px 10px;
   }
+  /* Stops above the back-to-top button, which would cover the Explore link. */
+  .phone-page .era-card { scroll-margin: 44px 0 calc(var(--mv-chrome-h) + var(--safe-b) + 64px); }
   .phone-page .era-card:last-child { border-bottom: 0; }
   .phone-page .era-card > * { grid-column: 1; }
   .phone-page .era-card .tag { margin-bottom: 4px; }
@@ -2330,15 +2332,31 @@ button.mv-track-main { cursor: pointer; }
   .phone-page .member-card .stats { grid-template-columns: 1fr; gap: 4px; }
   .phone-page .member-card .stats > span { align-self: start !important; }
 
-  .phone-page .member-hero { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  /* Wide enough for the portrait beside the text; at full width it would crop the face. */
-  @media (min-width: 480px) {
-    .phone-page .member-hero { grid-template-columns: 220px minmax(0, 1fr); }
+  /* Portrait beside the name, then the facts and buttons at full width. */
+  .phone-page .member-hero {
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr auto auto;
+    gap: 0 16px;
+    margin: 0 0 16px;
+    padding-bottom: 14px;
   }
-  .phone-page .member-hero .title-block h2 { font-size: 42px; }
-  .phone-page .member-hero .facts { grid-template-columns: 1fr 1fr; gap: 12px 0; }
-  .phone-page .member-hero .facts > div:nth-child(odd) { padding-left: 0; }
-  .phone-page .member-hero .facts > div:nth-child(even) { border-right: 0; }
+  .phone-page .member-hero .portrait-lg { grid-column: 1; grid-row: 1 / 5; height: 112px; }
+  .phone-page .member-hero .portrait-lg .mark { font-size: 64px; }
+  .phone-page .member-hero .title-block { display: contents; }
+  .phone-page .member-hero .title-block > * { grid-column: 2; }
+  .phone-page .member-hero .kicker { grid-row: 1; align-self: end; font-size: 9.5px; }
+  .phone-page .member-hero .title-block h2 { grid-row: 2; font-size: 32px; margin: 0 0 4px; }
+  .phone-page .member-hero .role { grid-row: 3; font-size: 15px; margin: 0; }
+  .phone-page .member-hero .title-block > .facts {
+    grid-column: 1 / -1;
+    grid-template-columns: auto auto auto;
+    margin: 14px 0 12px;
+    padding: 8px 0;
+  }
+  .phone-page .member-hero .facts > div:nth-child(3) { border-right: 0; }
+  .phone-page .member-hero .facts > div:nth-child(4) { display: none; }
+  .phone-page .member-hero .facts .v { font-size: 19px; white-space: nowrap; }
+  .phone-page .member-hero .title-block > .actions { grid-column: 1 / -1; }
   .phone-page .member-hero .actions .btn { flex: 1 1 100%; justify-content: center; }
   .phone-page .sig-shows { grid-template-columns: minmax(0, 1fr); }
   .phone-page .sig-show .meta .venue .city { display: block; padding: 2px 0 0; }

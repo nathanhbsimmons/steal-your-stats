@@ -52,7 +52,7 @@ test('More closes on Escape and on a tap elsewhere', async ({ app, browser }) =>
   await expect(list).toHaveCount(0)
   await more.tap()
   await expect(list).toBeVisible()
-  await browser.locator('.vault-main h2').first().tap()
+  await browser.locator('.vault-main .mv-chapter').tap()
   await expect(list).toHaveCount(0)
 })
 
@@ -94,6 +94,8 @@ test('the tour map leaves page to scroll by, and its buttons are clear of back-t
   await expect(browser.locator('.tour-map-box .tour-play')).toBeVisible({ timeout: 20_000 })
   await expect.poll(() => browser.evaluate(() => {
     document.querySelector('.tour-map-box')!.scrollIntoView({ block: 'start', behavior: 'instant' })
+    // Back-to-top shows past 120px, which can be just after the map's top.
+    if (scrollY <= 120) scrollTo({ top: 121, behavior: 'instant' })
     return !!document.querySelector('.mv-back-to-top')
   })).toBe(true)
   const { page, overlap } = await browser.evaluate(() => {

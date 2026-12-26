@@ -8,7 +8,7 @@ test.describe('Eras overview page', () => {
   })
 
   test('renders page heading', async ({ screen }) => {
-    await expect(screen.getByText(/five lives/i)).toBeVisible({ timeout: 8_000 })
+    await expect(screen.getByRole('heading', { name: /five lives/i })).toBeVisible({ timeout: 8_000 })
   })
 
   test('shows all five era cards', async ({ screen }) => {
