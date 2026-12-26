@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { MobileMore } from '@/components/mobile/mobile-more'
 import { CHAPTERS } from '@/components/vault/spine'
+import { isPhoneLayout } from '@/lib/phone-layout'
 import { hasMobileScreen } from '@/lib/mobile-routes'
 import { PAYPAL_ME_URL } from '@/lib/site-config'
 import { FeedbackForm } from '@/components/support/feedback-form'
@@ -1559,10 +1560,10 @@ function ShowDetailScreen({ date, onPlayShow }: { date: string; onPlayShow: () =
   )
 
   useEffect(() => {
-    // .mv is CSS-hidden (not unmounted) above the 767px breakpoint — skip the
+    // .mv is CSS-hidden (not unmounted) outside the phone layout — skip the
     // fetch chain entirely when the desktop route is the one actually visible,
     // since it already fetches this same show server-side.
-    if (typeof window.matchMedia === 'function' && !window.matchMedia('(max-width: 767px)').matches) {
+    if (typeof window.matchMedia === 'function' && !isPhoneLayout()) {
       setLoading(false)
       return
     }

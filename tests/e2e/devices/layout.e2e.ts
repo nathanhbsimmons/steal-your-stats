@@ -2,13 +2,13 @@ import { expect, type Locator } from 'e2e'
 import type { Browser } from '@e2e-dev/web'
 import { test, mockAllApis, expectNoPageErrors } from '../support'
 import { mockSongsList } from '../mock-data'
+import { PHONE_LAYOUT } from '../../../lib/phone-layout'
 
-// Runs on every screen in e2e.devices.config.ts. Under 768px wide the app shows MobileShell
-// (bottom tabs, the deck); from 768px it shows the desktop pages, also on a tablet.
+// Runs on every screen in e2e.devices.config.ts. A phone, also held sideways, gets
+// MobileShell (bottom tabs, the deck); wider screens get the desktop pages, also a tablet.
 
-const MOBILE_MAX = 767
 const viewport = (browser: Browser) => browser.evaluate(() => ({ width: innerWidth, height: innerHeight }))
-const isMobile = async (browser: Browser) => (await viewport(browser)).width <= MOBILE_MAX
+const isMobile = (browser: Browser) => browser.evaluate(query => matchMedia(query).matches, PHONE_LAYOUT)
 
 /** MobileShell is in the page at every size, so one of its buttons shows when React runs. */
 async function waitForReact(browser: Browser) {
@@ -84,6 +84,50 @@ test.describe('Pages fit the screen', () => {
   }
 })
 
+test.describe('Room for the page', () => {
+  test('a phone held sideways gets the phone layout, a tablet does not', async ({ app, browser }) => {
+    await app.open('/')
+    await waitForReact(browser)
+    const { width, height } = await viewport(browser)
+    const phone = width < 768 || height < 500
+    await expect(browser.locator('.mv-dock')).toBeVisible({ visible: phone })
+    await expect(browser.locator('.vault-main')).toBeVisible({ visible: !phone })
+  })
+
+  test('the bars leave most of the screen to the page, also with a track loaded', async ({ app, browser }) => {
+    await app.open('/song/Dark%20Star')
+    await waitForReact(browser)
+    const mobile = await isMobile(browser)
+    await browser.locator(mobile ? '.mv-version .mv-vbtn' : '.vault-main .tbl-play').first().tap()
+    await expect.poll(() => browser.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(0)
+    // The queue is saved a moment after it changes, and comes back on the next page.
+    await expect.poll(() => browser.evaluate(() => localStorage.getItem('steal-your-stats-audio-queue'))).toContain('Dark Star')
+    const shares: Record<string, number> = {}
+    for (const path of [...everywhere, ...phonePages]) {
+      await browser.goto(path)
+      await waitForReact(browser)
+      if (mobile) await expect(browser.locator('.mv-mini')).toBeVisible()
+      // Of the points down the middle of the screen, the share that no header or bar covers.
+      shares[path] = await browser.evaluate(() => {
+        const bars = '.mv-mast, .mv-chapter, .mv-dock, .top-band, .touch-nav, .vault-player'
+        const points = Array.from({ length: 100 }, (_, i) => (i + 0.5) / 100 * innerHeight)
+        return points.filter(y => !document.elementFromPoint(innerWidth / 2, y)?.closest(bars)).length
+      })
+    }
+    const least = (await viewport(browser)).height < 500 ? 70 : 65
+    expect(Object.entries(shares).filter(([, share]) => share < least)).toEqual([])
+  })
+
+  test('the tabs are numbered in order', async ({ app, browser }) => {
+    await app.open('/')
+    await waitForReact(browser)
+    const numbers = await browser.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('.mv-tabs .num, .touch-tabs .num')]
+        .filter(el => el.offsetParent).map(el => el.innerText.trim()).filter(text => /^[IVX]+$/.test(text)))
+    expect(numbers).toEqual(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'].slice(0, numbers.length))
+  })
+})
+
 test.describe('Getting around by touch', () => {
   test('the navigation is on screen and opens the songs page', async ({ app, browser, screen }) => {
     await app.open('/')
@@ -110,6 +154,17 @@ test.describe('Getting around by touch', () => {
   })
 })
 
+test('the button that applies the search filters can be tapped', async ({ app, browser, screen }) => {
+  await app.open('/search')
+  await waitForReact(browser)
+  if (!await isMobile(browser)) return
+  await browser.locator('.mv-scroll').getByRole('button', { name: /Filters/ }).tap()
+  const apply = browser.locator('.mfx-foot .apply')
+  await expectOnScreen(browser, apply)
+  await apply.tap()
+  await expect(browser.locator('.mfx-sheet')).toHaveCount(0)
+})
+
 test.describe('Playing music by touch', () => {
   test('a version plays, and its controls stay on screen', async ({ app, browser }) => {
     await app.open('/song/Dark%20Star')
@@ -124,6 +179,7 @@ test.describe('Playing music by touch', () => {
     await expect.poll(() => browser.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(0)
     await button('Pause').tap()
     await expect(button('Play')).toBeVisible()
+    if (mobile) await expectOnScreen(browser, browser.locator('.mv-bar-input'))
     expect(await browser.evaluate(() => document.querySelector('audio')!.paused)).toBe(true)
   })
 

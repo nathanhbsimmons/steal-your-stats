@@ -15,9 +15,8 @@ function isTextField(el: Element | null): boolean {
 
 /* While a touch device's on-screen keyboard is open, sets data-keyboard="open"
    on <html> so CSS can put away the bars pinned to the bottom, and --kb-inset to
-   the part of the page the keyboard covers. That part is 0 where the browser
-   resizes the page for the keyboard (Chrome and Brave on Android, through
-   interactive-widget) and the keyboard's height where it doesn't (iOS). */
+   the part of the page the keyboard covers, or 0 where the browser shrinks the
+   page for the keyboard instead (some Android browsers). */
 export function useKeyboardInset() {
   useEffect(() => {
     const vv = window.visualViewport

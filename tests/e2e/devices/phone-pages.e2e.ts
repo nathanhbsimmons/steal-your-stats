@@ -1,11 +1,12 @@
 import { expect } from 'e2e'
 import type { Browser } from '@e2e-dev/web'
 import { test, mockAllApis } from '../support'
+import { PHONE_LAYOUT } from '../../../lib/phone-layout'
 
 // Pages that a phone reaches through the More tab. Their layout is checked in
 // layout.e2e.ts. Wider screens in e2e.devices.config.ts have other navigation.
 
-const wide = (browser: Browser) => browser.evaluate(() => innerWidth >= 768)
+const wide = (browser: Browser) => browser.evaluate(query => !matchMedia(query).matches, PHONE_LAYOUT)
 
 async function waitForReact(browser: Browser) {
   await expect.poll(() => browser.evaluate(() => {

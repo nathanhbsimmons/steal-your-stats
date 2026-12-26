@@ -1,7 +1,8 @@
 /* ============================================================
    TOUCH + NARROW DESKTOP LAYOUT
-   Import after mobile.css. Below 768px MobileShell owns the
-   screen; everything here is for the wide layout.
+   Import after mobile.css. MobileShell owns phone screens
+   (lib/phone-layout.ts); all but the last sections here are
+   for the wide layout.
    ============================================================ */
 
 .ui-icon { flex-shrink: 0; white-space: nowrap; }
@@ -43,8 +44,10 @@
   .vault-player .right-ctrls { grid-area: right; }
 }
 
-/* ---------------------------------------- TOUCH */
-@media (min-width: 768px) and (pointer: coarse) {
+/* ---------------------------------------- TOUCH
+   The height limit leaves out phones held sideways. */
+@media (min-width: 768px) and (min-height: 500.02px) and (pointer: coarse),
+  (min-width: 1000.02px) and (pointer: coarse) {
   :root {
     --touch-tabs-h: 52px;
     --touch-nav-h: calc(var(--touch-tabs-h) + var(--safe-b));
@@ -95,7 +98,6 @@
   }
   .touch-more a {
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
     align-items: center;
     min-height: 48px;
     padding: 0 14px;
@@ -104,9 +106,7 @@
     border-bottom: 1px solid var(--rule-soft);
   }
   .touch-more a:focus-visible { outline-offset: -3px; }
-  .touch-more .num { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--rust); }
   .touch-more a.active { background: var(--ink); color: var(--paper); }
-  .touch-more a.active .num { color: var(--paper-3); }
 
   /* player sits on top of the tabs, which already clear the home indicator */
   .vault-player { bottom: var(--touch-nav-h); padding-bottom: 0; }
@@ -138,9 +138,10 @@
   .vault-player .vol .vol-input::-moz-range-thumb { width: 14px; height: 14px; }
 }
 
-/* Wide but short: iPhone Duo open in landscape (951x585 in Safari) and phones in
-   landscape. One-row player. Phones have volume buttons, so the slider goes. */
-@media (min-width: 768px) and (max-height: 640px) and (pointer: coarse) {
+/* Wide but short: iPhone Duo open in landscape (951x585 in Safari).
+   One-row player. Phones have volume buttons, so the slider goes. */
+@media (min-width: 768px) and (min-height: 500.02px) and (max-height: 640px) and (pointer: coarse),
+  (min-width: 1000.02px) and (max-height: 640px) and (pointer: coarse) {
   .vault-player .inner {
     grid-template-columns: minmax(0, 200px) auto minmax(0, 1fr) auto;
     grid-template-areas: "now ctrls seek right";
@@ -153,13 +154,11 @@
   .vault-player .progress { grid-template-columns: 36px 1fr 36px; }
   .vault-player .vol { display: none; }
 }
-@media (min-width: 768px) and (max-height: 500px) and (pointer: coarse) {
-  :root { --touch-tabs-h: 44px; }
-}
 
 /* Two screen halves with a fold between them, where the browser reports it (off by
    default in Safari 27.1): keep the transport buttons off the fold. */
-@media (min-width: 768px) and (pointer: coarse) and (horizontal-viewport-segments: 2) {
+@media (min-width: 768px) and (min-height: 500.02px) and (pointer: coarse) and (horizontal-viewport-segments: 2),
+  (min-width: 1000.02px) and (pointer: coarse) and (horizontal-viewport-segments: 2) {
   .vault-player .inner {
     max-width: none;
     grid-template-columns: minmax(0, 1fr) auto calc(100vw - env(viewport-segment-right 0 0, 50vw) - 20px);
@@ -167,16 +166,86 @@
   }
 }
 
-/* iPhone Duo closed, in landscape (594x368 in Safari): fit the deck's controls
-   on screen by moving the reel beside the title. */
-@media (max-width: 767px) and (max-height: 450px) {
+/* ---------------------------------------- PHONE HELD SIDEWAYS
+   MobileShell with one bar at the bottom: the mini player sits beside the tabs
+   instead of above them, and only the slim header strip stays at the top. */
+@media (max-width: 1000px) and (max-height: 500px) and (pointer: coarse) {
+  :root {
+    --mv-tabbar-h: 44px;
+    --mv-mini-h: 0px; /* no row of its own */
+    --inset-l: env(safe-area-inset-left, 0px);
+    --inset-r: env(safe-area-inset-right, 0px);
+  }
+
   .mv-mast { display: none; }
-  .mv-deck-hero { position: relative; padding-bottom: 8px; }
-  .mv-reel { position: absolute; left: 24px; bottom: 16px; margin: 0; zoom: 0.55; }
-  .mv-now-title { font-size: 24px; margin-top: 0; }
+  .mv-chapter {
+    padding: 3px calc(18px + var(--inset-r)) 3px calc(18px + var(--inset-l));
+    margin: 0 calc(-1 * var(--inset-r)) 0 calc(-1 * var(--inset-l));
+  }
+  .mv-scroll,
+  .vault-page.spine-layout.phone-page .vault-main { padding-left: var(--inset-l); padding-right: var(--inset-r); }
+
+  .mv-dock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 var(--inset-r) var(--safe-b) var(--inset-l);
+    background: var(--paper-3);
+    border-top: 1px solid var(--rule);
+  }
+  .has-mini .mv-dock { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .mv-mini {
+    height: var(--mv-tabbar-h);
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    border-top: 0;
+    border-bottom: 0;
+    border-right: 1px solid var(--rule);
+  }
+  .mv-mini .stamp { display: none; }
+  .mv-mini .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mv-mini .hair { bottom: 0; }
+  .mv-tabs { height: var(--mv-tabbar-h); padding-bottom: 0; border-top: 0; }
+  .mv-tabs-7 .mv-tab .lab { font-size: 14px; line-height: 1.2; }
+  .mv-shows-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .mv-show-year-card { aspect-ratio: auto; height: 84px; }
+  .mv-more-list { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 var(--inset-r) 0 var(--inset-l); }
+  .mv-more-list a { min-height: 48px; border-right: 1px solid var(--rule-soft); }
+  .mv-more-list a:nth-child(3n) { border-right: 0; }
+  .mfx-sheet { padding: 0 var(--inset-r) 0 var(--inset-l); }
+  .mv-back-to-top { right: calc(14px + var(--inset-r)); }
+
+  /* less space around the page titles */
+  .mv-song-hero, .mv-show-hero { padding-top: 10px; padding-bottom: 10px; }
+  .mv-bigfig { padding: 8px 18px; }
+  .mv-bigfig .num { font-size: 52px; }
+  .mv-preplay {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 2px 16px;
+    padding: 12px 18px 10px;
+  }
+  .mv-preplay > * { margin-bottom: 0 !important; margin-top: 0 !important; }
+  .mv-preplay-tidbit, .mv-preplay-actions { flex: 1 0 100%; }
+  .mv-preplay-actions { padding-top: 8px; }
+
+  /* the deck: title, then the seek bar and the buttons on one row */
+  .mv-deck-topbar { padding-top: 0; padding-bottom: 0; }
+  .mv-deck-hero { position: relative; margin-top: -14px; padding-bottom: 6px; }
+  .mv-reel { position: absolute; left: 32px; bottom: 6px; margin: 0; zoom: 0.4; }
+  .mv-now-title { font-size: 24px; margin: 0 0 2px; }
   .mv-now-title, .mv-now-sub { padding-left: 100px; padding-right: 100px; }
-  .mv-transport { padding-top: 4px; padding-bottom: 6px; }
+  .mv-transport {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: center;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
   .mv-progress { margin-bottom: 0; }
+  .mv-ctrls { order: -1; grid-template-columns: 1fr 1fr 52px 1fr 1fr; }
+  .mv-iconbtn.play { width: 52px; height: 52px; }
 }
 
 /* ---------------------------------------- ON-SCREEN KEYBOARD OPEN

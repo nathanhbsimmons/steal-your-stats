@@ -74,8 +74,9 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // Android: shrink the page for the on-screen keyboard instead of covering it.
-  interactiveWidget: "resizes-content",
+  // Android: the keyboard covers the page, as on iOS, and useKeyboardInset makes room for it.
+  // Shrinking the page instead could make a tablet short enough to switch to the phone layout.
+  interactiveWidget: "resizes-visual",
 };
 
 export default function RootLayout({
