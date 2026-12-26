@@ -123,8 +123,8 @@ test.describe('Room for the page', () => {
       shares[path] = seen.share
       underTitle[path] = Math.round(seen.underTitle)
     }
-    const { height } = await viewport(browser)
-    expect(Object.entries(shares).filter(([, share]) => share < (height < 500 ? 70 : 65))).toEqual([])
+    const { width, height } = await viewport(browser)
+    expect(Object.entries(shares).filter(([, share]) => share < (width > height && height < 500 ? 70 : 65))).toEqual([])
     // What the page is about starts above the bars, not only its title. The very shortest pages can't fit both.
     if (height > 300) expect(Object.entries(underTitle).filter(([, px]) => px < 50)).toEqual([])
   })
@@ -144,6 +144,33 @@ test.describe('Room for the page', () => {
       await expectOnScreen(browser, browser.locator(mobile ? '.mv-dock .mv-tab' : '.touch-tabs a, .touch-tabs button').filter({ hasText: 'More' }))
       expect(await browser.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     }
+  })
+
+  test('the song title and every tab label have room in the bars', async ({ app, browser }) => {
+    await app.open('/song/Dark%20Star')
+    await waitForReact(browser)
+    const mobile = await isMobile(browser)
+    await browser.locator(mobile ? '.mv-version .mv-vbtn' : '.vault-main .tbl-play').first().tap()
+    if (mobile) {
+      await expect(browser).toHaveURL('/')
+      await browser.locator('.mv-dock .mv-tab').filter({ hasText: 'Songs' }).tap()
+    }
+    const title = browser.locator(mobile ? '.mv-mini .title' : '.vault-player .now .title')
+    await expect(title).toContainText('Dark Star')
+    expect((await title.boundingBox())!.width).toBeGreaterThan(50)
+    // Measures the words themselves, which can be wider than the tab that holds them.
+    const overlaps = await browser.evaluate(() => {
+      const labels = [...document.querySelectorAll<HTMLElement>('.mv-tab, .touch-tabs a, .touch-tabs button')]
+        .filter(tab => tab.getClientRects().length > 0)
+        .map(tab => {
+          const words = document.createRange()
+          words.selectNodeContents(tab)
+          const { left, right } = words.getBoundingClientRect()
+          return { name: tab.textContent, left, right }
+        })
+      return labels.filter((label, i) => label.left < 0 || label.right > (labels[i + 1]?.left ?? innerWidth))
+    })
+    expect(overlaps).toEqual([])
   })
 
   test('the tabs are numbered in order', async ({ app, browser }) => {

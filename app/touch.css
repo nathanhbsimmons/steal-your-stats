@@ -166,13 +166,13 @@
   }
 }
 
-/* ---------------------------------------- PHONE HELD SIDEWAYS
-   MobileShell with one bar at the bottom: the mini player sits beside the tabs
-   instead of above them, and only the slim header strip stays at the top. */
+/* ---------------------------------------- SHORT PHONE SCREEN
+   A phone held sideways, or the shortest ones upright. MobileShell with only the
+   slim header strip at the top, lower bars, and less space around the titles. */
 @media (max-width: 1100px) and (max-height: 500px) and (pointer: coarse) {
   :root {
     --mv-tabbar-h: 44px;
-    --mv-mini-h: 0px; /* no row of its own */
+    --mv-mini-h: 52px;
     --inset-l: env(safe-area-inset-left, 0px);
     --inset-r: env(safe-area-inset-right, 0px);
   }
@@ -184,6 +184,47 @@
   }
   .mv-scroll,
   .vault-page.spine-layout.phone-page .vault-main { padding-left: var(--inset-l); padding-right: var(--inset-r); }
+
+  .mfx-sheet { padding: 0 var(--inset-r) 0 var(--inset-l); }
+  .mv-back-to-top { right: calc(14px + var(--inset-r)); }
+
+  /* less space around the page titles */
+  .mv-song-hero, .mv-show-hero { padding-top: 8px; padding-bottom: 8px; }
+  .mv-song-hero h2 { font-size: 36px; margin-bottom: 0; }
+  .mv-show-hero h2 { font-size: 26px; margin-bottom: 0; }
+  .mv-show-hero .mv-show-date-line { margin-bottom: 2px; }
+  .mv-show-venue-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+  .mv-show-venue-info > * { margin: 0 !important; }
+  .phone-page .crumbs { display: none; } /* the header strip has the same words */
+  .phone-page .page-head .lede { max-width: none; }
+  .phone-page .era-card { padding-top: 9px; padding-bottom: 9px; scroll-margin-top: 30px; }
+  .mv-bigfig { padding: 8px 18px; }
+  .mv-bigfig .num { font-size: 52px; }
+  .mv-preplay {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 2px 16px;
+    padding: 8px 18px;
+  }
+  .mv-preplay > * { margin-bottom: 0 !important; margin-top: 0 !important; }
+  .mv-preplay-tidbit, .mv-preplay-actions { flex: 1 0 100%; }
+  .mv-preplay-actions { padding-top: 8px; }
+
+  /* the deck: a small reel beside the title */
+  .mv-deck-topbar { padding-top: 0; padding-bottom: 0; }
+  .mv-deck-hero { position: relative; margin-top: -14px; padding-bottom: 6px; }
+  .mv-reel { position: absolute; left: 32px; bottom: 6px; margin: 0; zoom: 0.4; }
+  .mv-now-title { font-size: 24px; margin: 0 0 2px; }
+  .mv-now-title, .mv-now-sub { padding-left: 84px; padding-right: 18px; }
+}
+
+/* ---------------------------------------- PHONE HELD SIDEWAYS
+   One bar at the bottom: the mini player sits beside the tabs instead of above
+   them. Needs the width, which a short upright phone doesn't have. */
+@media (min-width: 540px) and (max-width: 1100px) and (max-height: 500px) and (pointer: coarse) {
+  :root { --mv-mini-h: 0px; /* no row of its own */ }
 
   .mv-dock {
     display: grid;
@@ -210,38 +251,8 @@
   .mv-more-list { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 var(--inset-r) 0 var(--inset-l); }
   .mv-more-list a { min-height: 48px; border-right: 1px solid var(--rule-soft); }
   .mv-more-list a:nth-child(3n) { border-right: 0; }
-  .mfx-sheet { padding: 0 var(--inset-r) 0 var(--inset-l); }
-  .mv-back-to-top { right: calc(14px + var(--inset-r)); }
 
-  /* less space around the page titles */
-  .mv-song-hero, .mv-show-hero { padding-top: 8px; padding-bottom: 8px; }
-  .mv-song-hero h2 { font-size: 36px; margin-bottom: 0; }
-  .mv-show-hero h2 { font-size: 26px; margin-bottom: 0; }
-  .mv-show-hero .mv-show-date-line { margin-bottom: 2px; }
-  .mv-show-venue-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
-  .mv-show-venue-info > * { margin: 0 !important; }
-  .phone-page .crumbs { display: none; } /* the header strip has the same words */
-  .phone-page .page-head .lede { max-width: none; }
-  .phone-page .era-card { padding-top: 9px; padding-bottom: 9px; scroll-margin-top: 30px; }
-  .mv-bigfig { padding: 8px 18px; }
-  .mv-bigfig .num { font-size: 52px; }
-  .mv-preplay {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: center;
-    gap: 2px 16px;
-    padding: 12px 18px 10px;
-  }
-  .mv-preplay > * { margin-bottom: 0 !important; margin-top: 0 !important; }
-  .mv-preplay-tidbit, .mv-preplay-actions { flex: 1 0 100%; }
-  .mv-preplay-actions { padding-top: 8px; }
-
-  /* the deck: title, then the seek bar and the buttons on one row */
-  .mv-deck-topbar { padding-top: 0; padding-bottom: 0; }
-  .mv-deck-hero { position: relative; margin-top: -14px; padding-bottom: 6px; }
-  .mv-reel { position: absolute; left: 32px; bottom: 6px; margin: 0; zoom: 0.4; }
-  .mv-now-title { font-size: 24px; margin: 0 0 2px; }
+  /* the deck's seek bar and buttons on one row */
   .mv-now-title, .mv-now-sub { padding-left: 100px; padding-right: 100px; }
   .mv-transport {
     display: grid;
