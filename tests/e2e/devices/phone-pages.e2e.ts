@@ -52,7 +52,7 @@ test('More closes on Escape and on a tap elsewhere', async ({ app, browser }) =>
   await expect(list).toHaveCount(0)
   await more.tap()
   await expect(list).toBeVisible()
-  await browser.locator('.vault-main h2').first().tap()
+  await browser.locator('.vault-main .venues-tbl th').first().tap()
   await expect(list).toHaveCount(0)
 })
 
@@ -94,6 +94,8 @@ test('the tour map leaves page to scroll by, and its buttons are clear of back-t
   await expect(browser.locator('.tour-map-box .tour-play')).toBeVisible({ timeout: 20_000 })
   await expect.poll(() => browser.evaluate(() => {
     document.querySelector('.tour-map-box')!.scrollIntoView({ block: 'start', behavior: 'instant' })
+    // Back-to-top shows past 120px, which can be just after the map's top.
+    if (scrollY <= 120) scrollTo({ top: 121, behavior: 'instant' })
     return !!document.querySelector('.mv-back-to-top')
   })).toBe(true)
   const { page, overlap } = await browser.evaluate(() => {
@@ -108,6 +110,55 @@ test('the tour map leaves page to scroll by, and its buttons are clear of back-t
   })
   expect(page).toBeGreaterThan(40)
   expect(overlap).toBe(false)
+})
+
+test('index pages start with their content, and details with a short heading', async ({ app, browser }) => {
+  for (const [path, content] of [
+    ['/venues', '.filter-input'], ['/eras', '.timeline'], ['/artists', '.section-head'],
+    ['/tour-map', '.tour-stats'], ['/export', '.export-tabs'], ['/eras/europe72', '.page-head h2'],
+    ['/venues/fillmore-east-new-york', '.page-head h2'], ['/member/jerry-garcia', '.member-hero h2'],
+  ]) {
+    await app.open(path)
+    await waitForReact(browser)
+    if (await wide(browser)) return
+    await expect(browser.locator(`.vault-main ${content}`).first()).toBeVisible()
+    const gap = await browser.evaluate(selector =>
+      document.querySelector(`.vault-main ${selector}`)!.getBoundingClientRect().top
+        - document.querySelector('.mv-page-head .mv-chapter')!.getBoundingClientRect().bottom, content)
+    expect(gap).toBeLessThan(70)
+  }
+})
+
+test('tapping the timeline brings the highlighted era into view, clear of the player', async ({ app, browser, screen }) => {
+  await app.open('/song/Dark%20Star')
+  await waitForReact(browser)
+  const phone = !await wide(browser)
+  await browser.locator(phone ? '.mv-version .mv-vbtn' : '.vault-main .tbl-play').first().tap()
+  await expect(screen.getByRole('button', { name: 'Pause', visible: true }).first()).toBeVisible()
+  if (phone) {
+    // Leave the deck by a tab, then through More, so that the track keeps playing.
+    await browser.locator('.mv-dock').getByRole('button', { name: /Songs/ }).tap()
+    // The player bar has no disc: the title starts at the page's left margin.
+    await expect(browser.locator('.mv-mini-open')).toBeVisible()
+    expect(await browser.evaluate(() => document.querySelector('.mv-mini .title')!.getBoundingClientRect().left)).toBeLessThan(20)
+    await browser.locator('.mv-dock').getByRole('button', { name: 'More' }).tap()
+    await browser.locator('.mv-dock').getByRole('link', { name: 'Eras' }).tap()
+  } else {
+    await app.open('/eras')
+    await waitForReact(browser)
+  }
+  await expect(browser.locator('.timeline')).toBeVisible()
+  for (const [segment, name] of [['.vince', 'Final Tours'], ['.primal', 'Primal Dead']]) {
+    await browser.evaluate(() => { scrollTo({ top: 0, behavior: 'instant' }); return true })
+    await browser.locator(`.timeline .seg${segment}`).tap()
+    await expect(screen.getByRole('heading', { name: `Focus · ${name}` })).toHaveCount(1)
+    await expect.poll(() => browser.evaluate(label => {
+      const card = [...document.querySelectorAll('.era-card')].find(c => c.textContent!.includes(label))!.getBoundingClientRect()
+      const bars = [...document.querySelectorAll('.mv-dock, .vault-player, .touch-nav, .mv-back-to-top')]
+        .map(bar => bar.getBoundingClientRect()).filter(bar => bar.height > 0).map(bar => bar.top)
+      return card.top >= 0 && card.bottom <= Math.min(innerHeight, ...bars)
+    }, name)).toBe(true)
+  }
 })
 
 test('a member portrait is not cropped to a strip', async ({ app, browser }) => {

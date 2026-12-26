@@ -1436,6 +1436,8 @@ p { margin: 0; }
   margin: 36px 0 18px; border-top: 3px solid var(--ink); border-bottom: 1px solid var(--ink);
 }
 .era-card {
+  /* Clear of the player bar when the timeline scrolls a card into view. */
+  scroll-margin-bottom: calc(var(--touch-chrome-h, var(--vault-player-bar-h, 112px)) + 12px);
   padding: 14px 16px 16px; border-right: 1px solid var(--rule);
   cursor: pointer; position: relative;
 }
