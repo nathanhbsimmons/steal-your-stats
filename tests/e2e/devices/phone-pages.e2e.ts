@@ -52,7 +52,7 @@ test('More closes on Escape and on a tap elsewhere', async ({ app, browser }) =>
   await expect(list).toHaveCount(0)
   await more.tap()
   await expect(list).toBeVisible()
-  await browser.locator('.vault-main .venues-tbl th').first().tap()
+  await browser.locator('.vault-main .mv-chapter').tap()
   await expect(list).toHaveCount(0)
 })
 

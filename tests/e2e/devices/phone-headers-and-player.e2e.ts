@@ -121,13 +121,20 @@ test.describe('Player bar', () => {
 })
 
 test.describe('Eras timeline', () => {
-  /** Whether the era's card is in view, clear of every bar and of back-to-top. */
+  /** Whether the era's card is in view, clear of every bar, and back-to-top is off its link. */
   const cardInView = (browser: Browser, name: string) => browser.evaluate(label => {
-    const card = [...document.querySelectorAll('.era-card')].find(c => c.textContent!.includes(label))!.getBoundingClientRect()
+    const el = [...document.querySelectorAll('.era-card')].find(c => c.textContent!.includes(label))!
+    const card = el.getBoundingClientRect()
+    const link = el.querySelector('.explore')!.getBoundingClientRect()
+    const up = document.querySelector('.mv-back-to-top')?.getBoundingClientRect()
     const strip = document.querySelector('.mv-page-head .mv-chapter')!.getBoundingClientRect()
-    const bars = [...document.querySelectorAll('.mv-dock, .vault-player, .touch-nav, .mv-back-to-top')]
+    // On a phone the desktop player is still laid out, unseen, behind the dock.
+    const dock = document.querySelector('.mv-dock')!.getBoundingClientRect()
+    const bars = dock.height > 0 ? [dock.top] : [...document.querySelectorAll('.vault-player, .touch-nav')]
       .map(bar => bar.getBoundingClientRect()).filter(bar => bar.height > 0).map(bar => bar.top)
-    return card.top >= Math.max(0, strip.height && strip.bottom) - 1 && card.bottom <= Math.min(innerHeight, ...bars)
+    const covered = !!up && up.height > 0
+      && link.right > up.left && link.left < up.right && link.bottom > up.top && link.top < up.bottom
+    return !covered && card.top >= Math.max(0, strip.height && strip.bottom) - 1 && card.bottom <= Math.min(innerHeight, ...bars)
   }, name)
 
   test('tapping each block brings its era into view', async ({ app, browser, screen }) => {
