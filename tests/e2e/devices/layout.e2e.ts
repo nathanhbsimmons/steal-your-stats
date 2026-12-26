@@ -100,6 +100,8 @@ test.describe('Room for the page', () => {
     const mobile = await isMobile(browser)
     await browser.locator(mobile ? '.mv-version .mv-vbtn' : '.vault-main .tbl-play').first().tap()
     await expect.poll(() => browser.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(0)
+    // On a phone playing opens the deck, at '/'. Leaving before it is there would race with it.
+    if (mobile) await expect(browser).toHaveURL('/')
     // The queue is saved a moment after it changes, and comes back on the next page.
     await expect.poll(() => browser.evaluate(() => localStorage.getItem('steal-your-stats-audio-queue'))).toContain('Dark Star')
     const shares: Record<string, number> = {}
