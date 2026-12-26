@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react'
 import { Button } from './button'
+import { ChevronDownIcon } from '@/components/ui/media-icons'
 
 export interface CollapseProps {
   title: string
@@ -63,7 +64,7 @@ export function Collapse({
           }`}
           aria-hidden="true"
         >
-          ▼
+          <ChevronDownIcon />
         </span>
       </Button>
       

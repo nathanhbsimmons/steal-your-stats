@@ -15,6 +15,7 @@ import type { ArchiveTrackPayload, ArchiveSetlistMatch, ShowDetail } from '@/lib
 import type { OfficialRelease } from '@/lib/official-releases'
 import type { ShowRef } from '@/lib/services/realtime-song-facts'
 import { ReleaseBadge, ReleaseLegend } from '@/components/ui/release-badge'
+import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayIcon } from '@/components/ui/media-icons'
 
 function formatDateLong(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number)
@@ -313,7 +314,7 @@ export function ShowDetailClient({ date, initialShow, officialReleases = [], adj
             </button>
           ) : archiveRecording && archiveRecording.tracks.length > 0 ? (
             <button className="btn primary" onClick={() => handlePlayShow()} disabled={isEnqueuing} style={isEnqueuing ? { opacity: 0.7 } : undefined}>
-              <span className="play-tri">{isEnqueuing ? '…' : '▶'}</span> {isEnqueuing ? 'Loading…' : 'Play entire show'}
+              <span className="play-tri">{isEnqueuing ? '…' : <PlayIcon />}</span> {isEnqueuing ? 'Loading…' : 'Play entire show'}
             </button>
           ) : null}
         </div>
@@ -416,7 +417,7 @@ export function ShowDetailClient({ date, initialShow, officialReleases = [], adj
                           className="play-dot"
                           style={!inArchive && !pending ? { visibility: 'hidden' } : undefined}
                         >
-                          {isCurrentSong && isPlaying ? '❚❚' : '▶'}
+                          {isCurrentSong && isPlaying ? <PauseIcon /> : <PlayIcon />}
                         </span>
                         <Link
                           href={`/song/${encodeURIComponent(song)}`}
@@ -480,7 +481,7 @@ export function ShowDetailClient({ date, initialShow, officialReleases = [], adj
                   data-queue-safe="true"
                 >
                   <span className="num" style={{ opacity: 0.35, fontSize: 13 }}>·</span>
-                  <span className="play-dot">{isCurrentBonus && isPlaying ? '❚❚' : '▶'}</span>
+                  <span className="play-dot">{isCurrentBonus && isPlaying ? <PauseIcon /> : <PlayIcon />}</span>
                   <span className="title" style={{ fontStyle: 'italic', display: 'block' }}>{displayName}</span>
                   <span className="chev" />
                   <span className="dur">{track.duration ? formatDuration(track.duration) : ''}</span>
@@ -527,7 +528,7 @@ export function ShowDetailClient({ date, initialShow, officialReleases = [], adj
                   </span>
                 )}
                 <span>{archiveRecording.tracks.length} tracks</span>
-                <span>{showRecording ? '▲' : '▼'}</span>
+                <span>{showRecording ? <ChevronUpIcon /> : <ChevronDownIcon />}</span>
               </div>
             </button>
 
@@ -576,7 +577,7 @@ export function ShowDetailClient({ date, initialShow, officialReleases = [], adj
                       style={{ opacity: 0.9 }}
                     >
                       <span className="num">{String(i + 1).padStart(2, '0')}</span>
-                      <span className="play-dot">{isCurrentArchiveTrack && isPlaying ? '❚❚' : '▶'}</span>
+                      <span className="play-dot">{isCurrentArchiveTrack && isPlaying ? <PauseIcon /> : <PlayIcon />}</span>
                       <span className="title" style={{ fontStyle: track.title ? 'normal' : 'italic' }}>
                         {displayName}
                       </span>

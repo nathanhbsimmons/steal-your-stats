@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { OfficialRelease } from '@/lib/official-releases'
 import { ReleaseBadge } from '@/components/ui/release-badge'
+import { PlayIcon } from '@/components/ui/media-icons'
 
 export interface ShowRef {
   id: string
@@ -114,7 +115,7 @@ export function ShowsYearTable({ initialShows, audioDates, officialReleases }: {
                       background: 'transparent',
                       border: '1px solid var(--rule)', padding: '2px 5px',
                     }}>
-                      ▶ audio
+                      <PlayIcon /> audio
                     </span>
                   )}
                 </td>

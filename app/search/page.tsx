@@ -12,6 +12,7 @@ import { useSearchResults } from '@/components/search/use-search-results'
 import { ActiveChips } from '@/components/search/active-chips'
 import { FilterRail } from '@/components/search/filter-rail'
 import { SongsSection, VenuesSection, ReleasesSection, ShowsSection } from '@/components/search/result-sections'
+import { SearchIcon } from '@/components/ui/media-icons'
 
 function SearchContent() {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -26,7 +27,8 @@ function SearchContent() {
   const { data: summary } = useSWR<SummaryData>('/api/stats/summary', fetcher, swrOpts)
 
   useEffect(() => {
-    if (window.matchMedia('(min-width:768px)').matches) inputRef.current?.focus()
+    // Not on touch: focusing there can open the keyboard over the page straight away.
+    if (window.matchMedia('(min-width: 768px) and (pointer: fine)').matches) inputRef.current?.focus()
   }, [])
 
   return (
@@ -43,7 +45,7 @@ function SearchContent() {
 
       <div className="fx-bar">
         <div className="fx-search">
-          <span className="gl">⌕</span>
+          <span className="gl"><SearchIcon /></span>
           <input
             ref={inputRef}
             type="search"

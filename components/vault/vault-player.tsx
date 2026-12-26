@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { usePlayer } from '@/lib/contexts/player-context'
 import { getOfficialReleasesForDate } from '@/lib/official-releases'
 import { ReleaseBadge } from '@/components/ui/release-badge'
+import { NextIcon, PauseIcon, PlayIcon, PreviousIcon } from '@/components/ui/media-icons'
 
 function formatTime(secs: number): string {
   if (!isFinite(secs) || isNaN(secs) || secs < 0) return '0:00'
@@ -33,6 +34,7 @@ export function VaultPlayer() {
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [volume, setVolume] = useState(0.72)
+  const [volumeSettable, setVolumeSettable] = useState(true)
   const [showQueue, setShowQueue] = useState(false)
   const audioRef = useRef<HTMLAudioElement>(null)
   const pathname = usePathname()
@@ -150,6 +152,13 @@ export function VaultPlayer() {
     const audio = audioRef.current
     if (audio) audio.volume = volume
   }, [volume])
+
+  // iOS ignores volume set by a page and always reads back 1; hide the slider there.
+  useEffect(() => {
+    const probe = document.createElement('audio')
+    probe.volume = 0.5
+    setVolumeSettable(probe.volume === 0.5)
+  }, [])
 
   // Media Session API — gives iOS/Android native controls proper metadata
   useEffect(() => {
@@ -288,15 +297,15 @@ export function VaultPlayer() {
           {/* Transport */}
           <div className="transport">
             <div className="ctrls">
-              <button className="iconbtn" onClick={previous} aria-label="Previous">◀◀</button>
+              <button className="iconbtn" onClick={previous} aria-label="Previous"><PreviousIcon /></button>
               <button
                 className="iconbtn play"
                 onClick={isPlaying ? pause : play}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
               >
-                {isPlaying ? '❚❚' : '▶'}
+                {isPlaying ? <PauseIcon /> : <PlayIcon />}
               </button>
-              <button className="iconbtn" onClick={next} aria-label="Next">▶▶</button>
+              <button className="iconbtn" onClick={next} aria-label="Next"><NextIcon /></button>
             </div>
             <div className="progress">
               <span className="time">{formatTime(currentTime)}</span>
@@ -324,7 +333,7 @@ export function VaultPlayer() {
 
           {/* Right controls */}
           <div className="right-ctrls">
-            <div className="vol">
+            {volumeSettable && <div className="vol">
               <span className="vol-label">VOL</span>
               <div className="slider">
                 <div className="rule" />
@@ -341,7 +350,7 @@ export function VaultPlayer() {
                   aria-valuetext={`${Math.round(volume * 100)}%`}
                 />
               </div>
-            </div>
+            </div>}
             <button
               ref={queueToggleRef}
               className={`toggleq${showQueue ? ' active' : ''}`}

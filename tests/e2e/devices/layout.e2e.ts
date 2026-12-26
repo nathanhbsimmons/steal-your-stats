@@ -37,11 +37,6 @@ const wideOnly = [
   '/recent', '/artists', '/member/jerry-garcia', '/venues', '/venues/fillmore-east-new-york',
   '/eras', '/eras/europe72', '/tour-map', '/export',
 ]
-// Known bug: on some of the wide touch screens these pages are wider than the screen, so the page
-// scrolls sideways. Remove a page once it fits; the check then keeps it that way.
-const knownTooWide = [
-  '/song/Dark%20Star', '/shows', '/shows/1977', '/stats', '/member/jerry-garcia', '/eras', '/eras/europe72', '/export',
-]
 
 test.beforeEach(async ({ browser }) => {
   await mockAllApis(browser)
@@ -50,7 +45,7 @@ test.beforeEach(async ({ browser }) => {
 
 test.describe('Pages fit the screen', () => {
   for (const path of [...everywhere, ...wideOnly]) {
-    test(`${path} ${knownTooWide.includes(path) ? 'has content' : 'has content, fits the width'} and throws no errors`, async ({ app, browser }) => {
+    test(`${path} has content, fits the width and throws no errors`, async ({ app, browser }) => {
       await app.open(path)
       await waitForReact(browser)
       const mobile = await isMobile(browser)
@@ -59,13 +54,13 @@ test.describe('Pages fit the screen', () => {
         // Nothing to show, but the visitor can still leave.
         await expectOnScreen(browser, browser.locator('.mv-tab').first())
       } else {
-        // MobileShell's header alone is about 60 characters.
+        // An empty screen still shows MobileShell's header: at most 60 characters. The shortest
+        // real page, /search with the masthead hidden on a short screen, has about 100.
         await expect.poll(() => browser.evaluate(
           selector => document.querySelector<HTMLElement>(selector)!.innerText.length, content,
-        )).toBeGreaterThan(100)
+        )).toBeGreaterThan(80)
       }
       await expectNoPageErrors(browser)
-      if (!mobile && knownTooWide.includes(path)) return
       expect(await browser.evaluate(selector => {
         const box = document.querySelector(selector)!
         return Math.max(box.scrollWidth - box.clientWidth, document.documentElement.scrollWidth - innerWidth)
