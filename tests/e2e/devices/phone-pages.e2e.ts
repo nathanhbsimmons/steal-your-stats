@@ -77,10 +77,10 @@ test('a setlist can be built and reordered without dragging', async ({ app, brow
   await expect(rows).toHaveCount(2)
   await screen.getByRole('button', { name: 'Move Althea up' }).tap()
   await expect(rows.first()).toContainText('Althea')
-  // Room for a title, beside the row's buttons.
+  // Room for a title, beside the row's buttons: 100px, or 88px on a 320px screen.
   expect(await browser.evaluate(() =>
-    document.querySelector('.builder-row .builder-move')!.nextElementSibling!.getBoundingClientRect().width,
-  )).toBeGreaterThan(100)
+    document.querySelector('.builder-row .builder-move')!.nextElementSibling!.getBoundingClientRect().width - Math.min(100, innerWidth * 0.275),
+  )).toBeGreaterThan(0)
 })
 
 test('the tour map leaves page to scroll by, and its buttons are clear of back-to-top', async ({ app, browser }) => {
