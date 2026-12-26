@@ -1,9 +1,12 @@
 import { expect } from 'e2e'
 import { test, mockAllApis, expectNoPageErrors } from './support'
 
+// The page groups by UTC day, so near midnight "an hour ago" would be yesterday.
+const NOW = Date.UTC(2026, 0, 15, 12)
+
 const mockPlayLog = [
   {
-    timestamp: Date.now() - 3600000,
+    timestamp: NOW - 3600000,
     trackName: 'gd77-05-08d1t01.mp3',
     showDate: '1977-05-08',
     venue: 'Barton Hall',
@@ -11,7 +14,7 @@ const mockPlayLog = [
     duration: 312,
   },
   {
-    timestamp: Date.now() - 7200000,
+    timestamp: NOW - 7200000,
     trackName: 'gd72-05-26d1t01.mp3',
     showDate: '1972-05-26',
     venue: 'Strand Lyceum',
@@ -49,6 +52,7 @@ test.describe('Recent play log page — empty state', () => {
 test.describe('Recent play log page — with entries', () => {
   test.beforeEach(async ({ app, browser }) => {
     await mockAllApis(browser)
+    await browser.clock.setFixedTime(NOW)
     // Seed localStorage before navigating
     await browser.addInitScript((data) => {
       localStorage.setItem('steal-your-stats-play-log', JSON.stringify(data))
