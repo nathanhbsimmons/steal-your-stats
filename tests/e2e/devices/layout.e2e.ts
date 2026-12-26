@@ -154,7 +154,7 @@ test.describe('Getting around by touch', () => {
   })
 })
 
-test('the button that applies the search filters can be tapped', async ({ app, browser, screen }) => {
+test('the button that applies the search filters can be tapped', async ({ app, browser }) => {
   await app.open('/search')
   await waitForReact(browser)
   if (!await isMobile(browser)) return
