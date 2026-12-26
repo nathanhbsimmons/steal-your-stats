@@ -94,13 +94,12 @@ test('the tour map leaves page to scroll by, and its buttons are clear of back-t
   }
   await expect(browser.locator('.tour-map-box .tour-play')).toBeVisible({ timeout: 20_000 })
   await expect.poll(() => browser.evaluate(() => {
-    // To the end first: on a short page the map alone is not far enough down for back-to-top to show.
-    scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+    document.querySelector('.tour-map-box')!.scrollIntoView({ block: 'start', behavior: 'instant' })
+    // Back-to-top shows past 120px, which can be just after the map's top.
+    if (scrollY <= 120) scrollTo({ top: 121, behavior: 'instant' })
     return !!document.querySelector('.mv-back-to-top')
   })).toBe(true)
-  // Measured at once, while back-to-top still shows.
   const { page, overlap } = await browser.evaluate(() => {
-    document.querySelector('.tour-map-box')!.scrollIntoView({ block: 'start', behavior: 'instant' })
     const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
     const play = rect('.tour-play')
     const up = rect('.mv-back-to-top')
