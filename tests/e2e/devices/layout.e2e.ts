@@ -103,19 +103,45 @@ test.describe('Room for the page', () => {
     // The queue is saved a moment after it changes, and comes back on the next page.
     await expect.poll(() => browser.evaluate(() => localStorage.getItem('steal-your-stats-audio-queue'))).toContain('Dark Star')
     const shares: Record<string, number> = {}
+    const underTitle: Record<string, number> = {}
     for (const path of [...everywhere, ...phonePages]) {
       await browser.goto(path)
       await waitForReact(browser)
       if (mobile) await expect(browser.locator('.mv-mini')).toBeVisible()
-      // Of the points down the middle of the screen, the share that no header or bar covers.
-      shares[path] = await browser.evaluate(() => {
+      const seen = await browser.evaluate(() => {
+        // Points down the middle of the screen that no header or bar covers.
         const bars = '.mv-mast, .mv-chapter, .mv-dock, .top-band, .touch-nav, .vault-player'
         const points = Array.from({ length: 100 }, (_, i) => (i + 0.5) / 100 * innerHeight)
-        return points.filter(y => !document.elementFromPoint(innerWidth / 2, y)?.closest(bars)).length
+        const free = points.filter(y => !document.elementFromPoint(innerWidth / 2, y)?.closest(bars))
+        const titles = [...document.querySelectorAll<HTMLElement>('.page-head, .mv-song-hero, .mv-show-hero, .mv-bigfig, .mv-preplay')]
+          .filter(el => el.offsetParent)
+          .map(el => el.getBoundingClientRect().bottom)
+        return { share: free.length, underTitle: free.at(-1)! - Math.max(0, ...titles) }
       })
+      shares[path] = seen.share
+      underTitle[path] = Math.round(seen.underTitle)
     }
-    const least = (await viewport(browser)).height < 500 ? 70 : 65
-    expect(Object.entries(shares).filter(([, share]) => share < least)).toEqual([])
+    const { height } = await viewport(browser)
+    expect(Object.entries(shares).filter(([, share]) => share < (height < 500 ? 70 : 65))).toEqual([])
+    // What the page is about starts above the bars, not only its title. The very shortest pages can't fit both.
+    if (height > 300) expect(Object.entries(underTitle).filter(([, px]) => px < 50)).toEqual([])
+  })
+
+  test('turning the device keeps the music, and the bars fit the new shape', async ({ app, browser }) => {
+    await app.open('/song/Dark%20Star')
+    await waitForReact(browser)
+    await browser.locator(await isMobile(browser) ? '.mv-version .mv-vbtn' : '.vault-main .tbl-play').first().tap()
+    await expect.poll(() => browser.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(0)
+    const { width, height } = await viewport(browser)
+    for (const size of [{ width: height, height: width }, { width, height }]) {
+      await browser.setViewport(size)
+      const mobile = await isMobile(browser)
+      await expect(browser.locator('.mv-dock')).toBeVisible({ visible: mobile })
+      await expect(browser.locator('.vault-main')).toBeVisible({ visible: !mobile })
+      expect(await browser.evaluate(() => document.querySelector('audio')!.paused)).toBe(false)
+      await expectOnScreen(browser, browser.locator(mobile ? '.mv-dock .mv-tab' : '.touch-tabs a, .touch-tabs button').filter({ hasText: 'More' }))
+      expect(await browser.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    }
   })
 
   test('the tabs are numbered in order', async ({ app, browser }) => {

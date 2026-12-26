@@ -7,7 +7,7 @@
 /* Hide desktop chrome on mobile, hide mobile chrome on desktop.
    The second half of the query is a phone held sideways; see lib/phone-layout.ts. */
 .mv, .mv-page-head { display: none; }
-@media (max-width: 767px), (max-width: 1000px) and (max-height: 500px) and (pointer: coarse) {
+@media (max-width: 767px), (max-width: 1100px) and (max-height: 500px) and (pointer: coarse) {
   .mv { display: block; }
   .vault-page:not(.phone-page) { display: none !important; }
   body:not(:has(.phone-page))::before, body:not(:has(.phone-page))::after { display: none; }
@@ -2230,7 +2230,7 @@ button.mv-track-main { cursor: pointer; }
 .mv.over-page > * { pointer-events: auto; }
 .mv.over-page > .mv-scroll { display: none; }
 
-@media (max-width: 767px), (max-width: 1000px) and (max-height: 500px) and (pointer: coarse) {
+@media (max-width: 767px), (max-width: 1100px) and (max-height: 500px) and (pointer: coarse) {
   .phone-only { display: block !important; }
 
   /* ---- shell ---- */
