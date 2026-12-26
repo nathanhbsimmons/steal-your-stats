@@ -23,6 +23,8 @@ async function playSomething(app: { open(path: string): Promise<unknown> }, brow
   await browser.locator(phone ? '.mv-version .mv-vbtn' : '.vault-main .tbl-play').first().tap()
   await expect.poll(() => browser.evaluate(() =>
     localStorage.getItem('steal-your-stats-audio-current-track') ?? '')).toContain('Dark Star')
+  // On a phone this also goes to the deck, which would interrupt the next page if it came late.
+  if (phone) await expect(browser).toHaveURL('/')
 }
 
 const indexPages = [
@@ -104,8 +106,9 @@ test.describe('Player bar', () => {
     const [bar, menu] = await isPhoneLayout(browser) ? ['.mv-dock', '.mv-more-list'] : ['.touch-nav', '.touch-more']
     await browser.locator(bar).getByRole('button', { name: 'More' }).tap()
     await expect(browser.locator(menu)).toBeVisible()
-    // What is on top at points 6px apart; a pseudo-element counts as its element.
-    expect(await browser.evaluate(selector => {
+    // What is on top at points 6px apart; a pseudo-element counts as its element. Firefox shows the
+    // list's scrollbar for a moment as it opens, and reports it as <html>.
+    await expect.poll(() => browser.evaluate(selector => {
       const list = document.querySelector(selector)!
       const { left, top, right, bottom } = list.getBoundingClientRect()
       const through = new Set<string>()
