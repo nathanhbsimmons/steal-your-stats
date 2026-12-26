@@ -3,6 +3,9 @@
 import React, { Suspense, useState, useEffect, useCallback, useRef } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { MobileMore } from '@/components/mobile/mobile-more'
+import { CHAPTERS } from '@/components/vault/spine'
+import { hasMobileScreen } from '@/lib/mobile-routes'
 import { PAYPAL_ME_URL } from '@/lib/site-config'
 import { FeedbackForm } from '@/components/support/feedback-form'
 import { TipJar } from '@/components/support/tip-jar'
@@ -118,7 +121,7 @@ function EraDonut() {
 
 /* ------------------------------------------------------------- active tab */
 
-type MobileTabId = 'home' | 'deck' | 'shows' | 'songs' | 'stats' | 'search'
+type MobileTabId = 'home' | 'deck' | 'shows' | 'songs' | 'stats' | 'search' | 'more'
 
 function getUrlTab(pathname: string): MobileTabId {
   if (pathname === '/' || pathname.startsWith('/show/')) return 'home'
@@ -184,7 +187,7 @@ function MobileDock({ activeTabId, onTabClick, onOpenDeck, showNowPlaying }: Mob
           <div className="hair" style={{ width: '0%' }} aria-hidden="true" />
         </div>
       )}
-      <div className="mv-tabs mv-tabs-6" role="navigation" aria-label="Main navigation">
+      <div className="mv-tabs mv-tabs-7" role="navigation" aria-label="Main navigation">
         {tabs.map(tab => {
           const isDeckPlaying = tab.id === 'deck' && isPlaying && !!currentTrack
           return (
@@ -199,12 +202,20 @@ function MobileDock({ activeTabId, onTabClick, onOpenDeck, showNowPlaying }: Mob
             </button>
           )
         })}
+        <MobileMore active={activeTabId === 'more'} />
       </div>
     </div>
   )
 }
 
 /* ---------------------------------------------------------- chapter strip */
+
+function phonePageLabel(pathname: string): string {
+  if (pathname.startsWith('/member/')) return 'BAND MEMBERS › DETAIL'
+  const chapter = CHAPTERS.find(c => c.href !== '/' && (pathname === c.href || pathname.startsWith(`${c.href}/`)))
+  if (!chapter) return 'THE VAULT'
+  return pathname === chapter.href ? chapter.label : `${chapter.label} › DETAIL`
+}
 
 function chapterMeta(tabId: MobileTabId, pathname: string): { left: React.ReactNode } {
   if (tabId === 'home') {
@@ -244,13 +255,14 @@ function chapterMeta(tabId: MobileTabId, pathname: string): { left: React.ReactN
   if (tabId === 'search') return {
     left: <>SEARCH · CATALOG</>,
   }
-  return { left: <>THE VAULT</> }
+  return { left: <>{phonePageLabel(pathname)}</> }
 }
 
 function MobileChapter({ tabId, pathname }: { tabId: MobileTabId; pathname: string }) {
   const router = useRouter()
   const { left } = chapterMeta(tabId, pathname)
   const isDetail = pathname.startsWith('/song/') || pathname.startsWith('/show/') || pathname.match(/^\/shows\/\d{4}$/)
+    || /^\/(venues|eras|member)\/./.test(pathname)
   return (
     <div className="mv-chapter">
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, overflow: 'hidden' }}>
@@ -276,6 +288,18 @@ function MobileMast() {
   return (
     <div className="mv-mast">
       <h1>Steal<span className="amp">your</span>Stats</h1>
+    </div>
+  )
+}
+
+/* Header for the routes MobileShell has no screen of its own for. VaultShell puts
+   it at the top of the page itself, so it scrolls and sticks with the content. */
+export function MobilePageHeader() {
+  const pathname = usePathname()
+  return (
+    <div className="mv-page-head">
+      <MobileMast />
+      <MobileChapter tabId="more" pathname={pathname} />
     </div>
   )
 }
@@ -1992,7 +2016,8 @@ export function MobileShell() {
   const pathname = usePathname()
   const router = useRouter()
   const { currentTrack } = usePlayer()
-
+  // The page itself shows through, and this shell only adds the dock.
+  const isPhonePage = !hasMobileScreen(pathname)
 
   // Tracks whether the player (deck) tab is active.
   // Both Home and Deck live at '/'; this distinguishes them.
@@ -2004,12 +2029,13 @@ export function MobileShell() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [showBackToTop, setShowBackToTop] = useState(false)
   useEffect(() => {
-    const el = scrollRef.current
-    if (!el) return
-    const onScroll = () => setShowBackToTop(el.scrollTop > 120)
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [])
+    const target = isPhonePage ? window : scrollRef.current
+    if (!target) return
+    const onScroll = () => setShowBackToTop((isPhonePage ? window.scrollY : scrollRef.current?.scrollTop ?? 0) > 120)
+    onScroll()
+    target.addEventListener('scroll', onScroll, { passive: true })
+    return () => target.removeEventListener('scroll', onScroll)
+  }, [isPhonePage])
 
   // When navigating away from '/', clear deck state
   useEffect(() => {
@@ -2032,6 +2058,7 @@ export function MobileShell() {
     : isShows ? 'shows'
     : isStats ? 'stats'
     : isSearch ? 'search'
+    : isPhonePage ? 'more'
     : 'home'
 
   const navigateToDeck = useCallback(() => {
@@ -2079,10 +2106,14 @@ export function MobileShell() {
   useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0 }, [pathname, isDeckTab])
 
   return (
-    <div className="mv" role="main">
+    <div className={`mv${isPhonePage ? ' over-page' : ''}${hasMini ? ' has-mini' : ''}`} role={isPhonePage ? undefined : 'main'}>
       <div ref={scrollRef} className={`mv-scroll${!hasMini ? ' no-mini' : ''}`}>
-        <MobileMast />
-        <MobileChapter tabId={activeTabId} pathname={pathname} />
+        {!isPhonePage && (
+          <>
+            <MobileMast />
+            <MobileChapter tabId={activeTabId} pathname={pathname} />
+          </>
+        )}
 
         {/* Home tab */}
         {activeTabId === 'home' && isAtRoot && <HomeScreen onPlayShow={navigateToDeck} />}
@@ -2113,7 +2144,7 @@ export function MobileShell() {
         <button
           className="mv-back-to-top"
           aria-label="Back to top"
-          onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+          onClick={() => (isPhonePage ? window : scrollRef.current)?.scrollTo({ top: 0, behavior: 'smooth' })}
         >↑</button>
       )}
 

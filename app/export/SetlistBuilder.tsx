@@ -322,6 +322,7 @@ function SetSection({
             )}
 
             <div
+              className="builder-row"
               draggable
               onDragStart={e => onDragStart(e, setKey, i)}
               onDragEnd={onDragEnd}
@@ -347,7 +348,7 @@ function SetSection({
               </span>
 
               {/* Keyboard reorder */}
-              <span style={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
+              <span className="builder-move" style={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
                 <button
                   type="button"
                   id={`move-up-${song.id}`}
@@ -630,7 +631,7 @@ export function SetlistBuilder() {
   const SET_LABELS: Record<SetKey, string> = { set1: 'Set I', set2: 'Set II', encore: 'Encore' }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: 18, alignItems: 'start' }}>
+    <div className="builder-cols">
 
       {/* ── Left: Search panel ──────────────────────────────────────────────── */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -759,7 +760,7 @@ export function SetlistBuilder() {
               </button>
             )}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+          <div className="builder-fields">
             {[
               { key: 'bandName' as const, placeholder: 'Band name', label: 'Band' },
               { key: 'date' as const, placeholder: 'Date', label: 'Date' },

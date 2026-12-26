@@ -6,11 +6,13 @@
 
 /* Hide desktop chrome on mobile, hide mobile chrome on desktop */
 @media (max-width: 767px) {
-  .vault-page { display: none !important; }
-  body::before, body::after { display: none; }
+  .vault-page:not(.phone-page) { display: none !important; }
+  body:not(:has(.phone-page))::before, body:not(:has(.phone-page))::after { display: none; }
+  /* Its <audio> plays on, but the bar must not show or take focus behind the dock. */
+  .vault-player, .vault-queue { visibility: hidden; }
 }
 @media (min-width: 768px) {
-  .mv { display: none !important; }
+  .mv, .mv-page-head { display: none !important; }
 }
 
 /* ---------------------------------------- SHELL */
@@ -708,6 +710,9 @@ button.mv-track-main { cursor: pointer; }
 }
 .mv-tabs.mv-tabs-6 {
   grid-template-columns: repeat(6, 1fr);
+}
+.mv-tabs.mv-tabs-7 {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .mv-tab {
   display: flex;
@@ -2178,4 +2183,224 @@ button.mv-track-main { cursor: pointer; }
   text-underline-offset: 3px;
   display: inline-block;
   padding: 12px 8px;
+}
+
+/* ---------------------------------------- MORE TAB */
+.mv-more { display: grid; }
+.mv-more-list {
+  position: absolute;
+  right: 0;
+  left: 0;
+  bottom: calc(var(--mv-tabbar-h) + var(--safe-b));
+  max-height: calc(100dvh - var(--mv-tabbar-h) - var(--safe-b) - 24px);
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--paper);
+  border-top: 3px double var(--ink);
+  box-shadow: 0 -10px 24px -16px rgba(26, 20, 12, 0.6);
+}
+.mv-more-list a {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 18px;
+  font-family: var(--serif-display);
+  font-size: 19px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--rule-soft);
+}
+.mv-more-list a:nth-child(odd) { border-right: 1px solid var(--rule-soft); }
+.mv-more-list a.active { background: var(--ink); color: var(--paper); }
+.mv-more-list a:focus-visible, .mv-more .mv-tab:focus-visible { outline-offset: -3px; }
+@media (max-width: 420px) {
+  .mv-tabs-7 .mv-tab .lab { font-size: 14px; }
+}
+
+/* ============================================================
+   PHONE PAGES
+   Routes MobileShell has no screen for (lib/mobile-routes.ts)
+   show their ordinary page. The page scrolls the window; the
+   shell shrinks to the dock on top of it.
+   ============================================================ */
+.mv.over-page { background: none; pointer-events: none; }
+.mv.over-page::before, .mv.over-page::after { display: none; }
+.mv.over-page > * { pointer-events: auto; }
+.mv.over-page > .mv-scroll { display: none; }
+
+@media (max-width: 767px) {
+  .phone-only { display: block !important; }
+
+  /* ---- shell ---- */
+  .vault-page.spine-layout.phone-page { display: block; }
+  .phone-page .spine-wrap, .phone-page .top-band, .phone-page .colophon { display: none; }
+  .phone-page .mv-page-head { display: contents; }
+  .vault-page.spine-layout.phone-page .vault-main {
+    padding: 0 0 calc(var(--mv-tabbar-h) + var(--safe-b) + 20px);
+  }
+  body:has(.mv.has-mini) .vault-page.spine-layout.phone-page .vault-main {
+    padding-bottom: calc(var(--mv-chrome-h) + var(--safe-b) + 20px);
+  }
+  .phone-page .page-grid,
+  .phone-page .page-grid.wide { display: block; margin: 0; border: 0; }
+  .phone-page .page-grid > .col,
+  .phone-page .page-grid.wide > .col:first-child {
+    padding: 14px 18px 0;
+    margin: 0;
+    border: 0;
+    background: none;
+  }
+
+  /* ---- shared pieces ---- */
+  .phone-page .page-grid.wide .crumbs { padding: 0; flex-wrap: wrap; }
+  .phone-page .crumbs a { padding: 6px 0; }
+  .phone-page .page-grid.wide .page-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0 0 12px;
+    margin-bottom: 14px;
+  }
+  .phone-page .page-head h2 { font-size: 34px; }
+  .phone-page .filter-input { max-width: none !important; width: 100%; min-height: 44px; }
+  .phone-page .kpi-row { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
+  .phone-page .section-head { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+  .phone-page .section-head h3 { font-size: 24px; }
+  .phone-page .section-head .descr { grid-column: 1 / -1; grid-row: 2; }
+  .phone-page .tbl tbody td { padding-top: 11px; padding-bottom: 11px; }
+  .phone-page .btn { min-height: 44px; }
+  /* iOS zooms the page when a field under 16px takes focus. */
+  .phone-page input:not([type="range"]):not([type="checkbox"]) { font-size: 16px !important; min-width: 0; }
+
+  /* ---- venues: city and years move under the name ---- */
+  .venues-tbl :is(th, td):nth-child(3),
+  .venues-tbl :is(th, td):nth-child(5) { display: none; }
+  .phone-page .venues-tbl tbody td:last-child, .phone-page .venues-tbl td.r { padding-right: 0; }
+
+  .phone-page .kpi-row .kpi:nth-child(2) { order: 3; grid-column: 1 / -1; border-right: 0; border-top: 1px solid var(--rule-soft); }
+  .phone-page .kpi-row .kpi:nth-child(3) { border-right: 0; }
+
+  /* ---- tour map ---- */
+  .tour-tbl :is(th, td):nth-child(3),
+  .tour-tbl :is(th, td):nth-child(4) { display: none; }
+  .tour-tbl tbody td.num { width: 92px; }
+  .phone-page .tour-map-box { height: clamp(340px, 62dvh, 620px); scroll-margin: 44px 0 calc(var(--mv-chrome-h) + var(--safe-b) + 8px); }
+  /* Sideways phone: dragging on the map moves the map, so leave page around it to scroll by. */
+  @media (max-height: 480px) {
+    .phone-page .tour-map-box { height: max(200px, 60dvh); }
+    .phone-page .tour-pop { max-height: calc(100% - 16px); }
+    /* The year and the view share one line; playback moves clear of back-to-top. */
+    .phone-page .tour-overlay.left .tour-panel { flex-wrap: nowrap; }
+    .phone-page .tour-overlay.left .tour-year { flex: 1 1 0; min-width: 0; }
+    .phone-page .tour-overlay.right { right: auto; left: 10px; top: auto; bottom: 10px; }
+  }
+  .phone-page .tour-btn { min-width: 44px; height: 44px; }
+  .phone-page .tour-year input { height: 44px; }
+  .phone-page .tour-pop-close { width: 44px; height: 44px; top: 0; right: 0; }
+  .phone-page .tour-pop h3 { margin-right: 36px; }
+  .phone-page .tour-pop li a { display: inline-block; padding: 8px 0; }
+
+  /* ---- eras: cards become full-width rows ---- */
+  .phone-page .era-grid { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
+  .phone-page .era-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 10px;
+  }
+  .phone-page .era-card:last-child { border-bottom: 0; }
+  .phone-page .era-card > * { grid-column: 1; }
+  .phone-page .era-card .tag { margin-bottom: 4px; }
+  .phone-page .era-card .shows { grid-column: 2; grid-row: 1 / span 3; margin: 0; text-align: right; }
+  .phone-page .era-card .explore { grid-column: 2; grid-row: 4; align-self: end; margin: 0; padding: 14px 0 6px; }
+  .phone-page .era-focus { grid-template-columns: minmax(0, 1fr); }
+  .phone-page .era-focus > * { border-right: 0 !important; }
+  .phone-page .era-focus > * + * { border-top: 1px solid var(--rule); }
+  .phone-page .era-focus a:not(.btn) { padding: 8px 10px !important; }
+  .phone-page .results-cols { grid-template-columns: minmax(0, 1fr) !important; }
+  .phone-page .result-col .row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .phone-page .result-col .row .t { flex-wrap: wrap; }
+  .phone-page .result-col .row .s { text-align: left; }
+
+  /* ---- band members ---- */
+  .phone-page .member-grid { grid-template-columns: 1fr 1fr; gap: 12px; padding: 0; }
+  .phone-page .member-card, .phone-page .member-card.minor { padding: 10px; height: 100%; }
+  .phone-page .member-card .name { font-size: 20px; }
+  .phone-page .member-card .stats { grid-template-columns: 1fr; gap: 4px; }
+  .phone-page .member-card .stats > span { align-self: start !important; }
+
+  .phone-page .member-hero { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  /* Wide enough for the portrait beside the text; at full width it would crop the face. */
+  @media (min-width: 480px) {
+    .phone-page .member-hero { grid-template-columns: 220px minmax(0, 1fr); }
+  }
+  .phone-page .member-hero .title-block h2 { font-size: 42px; }
+  .phone-page .member-hero .facts { grid-template-columns: 1fr 1fr; gap: 12px 0; }
+  .phone-page .member-hero .facts > div:nth-child(odd) { padding-left: 0; }
+  .phone-page .member-hero .facts > div:nth-child(even) { border-right: 0; }
+  .phone-page .member-hero .actions .btn { flex: 1 1 100%; justify-content: center; }
+  .phone-page .sig-shows { grid-template-columns: minmax(0, 1fr); }
+  .phone-page .sig-show .meta .venue .city { display: block; padding: 2px 0 0; }
+  .phone-page .sig-show .setlist-link { padding: 14px 0; border: 0; }
+
+  /* 30 years don't fit side by side as labels: the pager and strip pick the year. */
+  .phone-page .barchart-axis-dense span:not(.on) { visibility: hidden; }
+  .phone-page .barchart-axis-dense span { flex: 1 1 0; min-width: 0; overflow: visible; white-space: nowrap; display: flex; justify-content: center; }
+  .phone-page #browse-shows { scroll-margin-top: 40px; }
+  .phone-page .year-pager { gap: 6px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .phone-page .year-pager .pg { padding: 8px; gap: 8px; }
+  .phone-page .year-pager .pg .lbl { letter-spacing: 0.04em; }
+  .phone-page .year-pager .pg .yr { font-size: 24px; }
+  .phone-page .year-pager .current-year { padding: 8px 10px; }
+  .phone-page .year-pager .current-year .yr { font-size: 30px; }
+  .phone-page .year-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); }
+  .phone-page .year-strip .year-tab { min-height: 44px; padding: 0; }
+
+  /* Each show is a block: date and buttons on the first line, then venue, city and release. */
+  .phone-page .member-tbl, .phone-page .member-tbl tbody { display: block; }
+  .phone-page .member-tbl thead { display: none; }
+  .phone-page .member-tbl tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 14px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px dotted var(--rule-soft);
+  }
+  .phone-page .member-tbl tbody td {
+    display: block;
+    grid-column: 1;
+    padding: 0 !important;
+    border: 0;
+    white-space: normal !important;
+  }
+  .phone-page .member-tbl tbody td:nth-child(1),
+  .phone-page .member-tbl tbody td:nth-child(6),
+  .phone-page .member-tbl tbody td:empty { display: none; }
+  .phone-page .member-tbl tbody td:nth-child(7) { grid-column: 2; grid-row: 1 / span 3; }
+  .phone-page .member-tbl tbody td:nth-child(8) { grid-column: 3; grid-row: 1 / span 3; }
+  .phone-page .member-tbl .row-play { width: 44px; height: 44px; font-size: 14px; }
+  .phone-page .member-tbl .row-link { display: inline-block; padding: 14px 0; border: 0; }
+
+  /* ---- recent ---- */
+  .phone-page .recent-day .day-head { gap: 10px; }
+  .phone-page .recent-day .day-head .lbl { font-size: 22px; line-height: 1.15; }
+  .phone-page .recent-day .day-head :is(.date, .count) { white-space: nowrap; letter-spacing: 0; }
+  .phone-page .recent-entry { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 2px 10px; }
+  .phone-page .recent-entry .src { grid-column: 2 / -1; grid-row: 2; white-space: normal; }
+  .phone-page .recent-entry .track-name { white-space: normal; }
+
+  /* ---- export ---- */
+  .phone-page .export-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+  .phone-page .export-tab { font-size: 17px; padding: 10px 4px; min-height: 48px; }
+  .phone-page .export-tab:last-child { border-right: 0; }
+  .phone-page .export-cols, .phone-page .builder-cols { grid-template-columns: minmax(0, 1fr); }
+  .phone-page .builder-fields { grid-template-columns: minmax(0, 1fr); }
+  .phone-page .builder-cols .pill { min-height: 36px; }
+  .phone-page .builder-row { gap: 6px !important; padding: 4px 8px !important; }
+  .phone-page .builder-row button { min-width: 36px; min-height: 44px; justify-content: center; align-items: center; }
+  .phone-page .builder-row > [aria-hidden="true"] { display: none; } /* no drag by touch */
+  .phone-page .builder-move { flex-direction: row !important; }
+  .phone-page .builder-move button { min-width: 30px; font-size: 13px !important; }
 }

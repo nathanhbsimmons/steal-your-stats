@@ -236,7 +236,6 @@ export function ErasBoard({ showsPerYear }: { showsPerYear: YearCount[] }) {
         const content = ERA_CONTENT[focusId] ?? ERA_CONTENT['europe72']
         return (
           <div className="era-focus" style={{
-            display: 'grid', gridTemplateColumns: '1fr 1.2fr 1fr', gap: 0,
             border: '1.5px solid var(--ink)',
             borderTop: '3px solid var(--ink)',
             marginTop: 0,

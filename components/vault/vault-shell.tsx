@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { MobilePageHeader } from '@/components/mobile/mobile-shell'
+import { hasMobileScreen } from '@/lib/mobile-routes'
 import { PlayerProvider } from '@/lib/contexts/player-context'
 import { Spine } from './spine'
 import { TouchNav } from './touch-nav'
@@ -33,6 +35,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const [search, setSearch] = useState('')
   const [folded, setFoldedState] = useState(false)
   const wide = isWideRoute(pathname)
+  const phonePage = !hasMobileScreen(pathname)
 
   useEffect(() => {
     try { setFoldedState(localStorage.getItem(FOLD_KEY) === '1') } catch {}
@@ -43,9 +46,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   }, [])
 
   return (
-    <div className={`vault-page spine-layout${folded ? ' folded' : ''}`}>
+    <div className={`vault-page spine-layout${folded ? ' folded' : ''}${phonePage ? ' phone-page' : ''}`}>
       <Spine search={search} setSearch={setSearch} folded={folded} setFolded={setFolded} />
       <main className="vault-main">
+        {phonePage && <MobilePageHeader />}
         <TopBand />
         <div className={`page-grid${wide ? ' wide' : ''}`}>
           {children}

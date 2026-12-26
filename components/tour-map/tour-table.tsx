@@ -9,7 +9,7 @@ function formatPlace(v: TourVenue): string {
 
 export function TourTable({ shows, venuesById }: { shows: TourShow[]; venuesById: Map<string, TourVenue> }) {
   return (
-    <table className="tbl">
+    <table className="tbl tour-tbl">
       <thead>
         <tr>
           <th>Date</th>
@@ -24,7 +24,9 @@ export function TourTable({ shows, venuesById }: { shows: TourShow[]; venuesById
           return (
             <tr key={s.id}>
               <td className="num" style={{ whiteSpace: 'nowrap' }}><Link href={`/show/${s.date}`}>{s.date}</Link></td>
-              <td><Link href={`/venues/${s.billedSlug}`} className="tbl-title">{s.billedName}</Link></td>
+              <td><Link href={`/venues/${s.billedSlug}`} className="tbl-title">{s.billedName}</Link>
+                <span className="tbl-sub phone-only">{[v ? formatPlace(v) : '', s.tour].filter(Boolean).join(' · ')}</span>
+              </td>
               <td>{v ? formatPlace(v) : ''}</td>
               <td>{s.tour ?? ''}</td>
             </tr>

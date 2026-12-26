@@ -88,7 +88,7 @@ export function VenuesTable({ initialVenues, initialTotal }: { initialVenues: Ve
         </div>
       </div>
 
-      <table className="tbl">
+      <table className="tbl venues-tbl">
         <thead>
           <tr>
             <th>#</th>
@@ -112,6 +112,9 @@ export function VenuesTable({ initialVenues, initialTotal }: { initialVenues: Ve
                   {v.name}
                 </Link>
                 {i === 0 && !query && <span className="tbl-sub">★ most played</span>}
+                <span className="tbl-sub phone-only">
+                  {v.city}{v.state ? `, ${v.state}` : ''}, {v.country} · {v.firstYear === v.lastYear ? v.firstYear : `${v.firstYear}–${v.lastYear}`}
+                </span>
               </td>
               <td>
                 {v.city}{v.state ? `, ${v.state}` : ''}, {v.country}
