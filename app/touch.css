@@ -222,6 +222,7 @@
   .mv-show-venue-info > * { margin: 0 !important; }
   .phone-page .crumbs { display: none; } /* the header strip has the same words */
   .phone-page .page-head .lede { max-width: none; }
+  .phone-page .era-card { padding-top: 9px; padding-bottom: 9px; scroll-margin-top: 30px; }
   .mv-bigfig { padding: 8px 18px; }
   .mv-bigfig .num { font-size: 52px; }
   .mv-preplay {
