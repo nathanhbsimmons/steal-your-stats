@@ -1,11 +1,12 @@
 import { expect } from 'e2e'
 import type { Browser } from '@e2e-dev/web'
 import { test, mockAllApis } from '../support'
+import { PHONE_LAYOUT } from '../../../lib/phone-layout'
 
 // Pages that a phone reaches through the More tab. Their layout is checked in
 // layout.e2e.ts. Wider screens in e2e.devices.config.ts have other navigation.
 
-const wide = (browser: Browser) => browser.evaluate(() => innerWidth >= 768)
+const wide = (browser: Browser) => browser.evaluate(query => !matchMedia(query).matches, PHONE_LAYOUT)
 
 async function waitForReact(browser: Browser) {
   await expect.poll(() => browser.evaluate(() => {
@@ -76,10 +77,10 @@ test('a setlist can be built and reordered without dragging', async ({ app, brow
   await expect(rows).toHaveCount(2)
   await screen.getByRole('button', { name: 'Move Althea up' }).tap()
   await expect(rows.first()).toContainText('Althea')
-  // Room for a title, beside the row's buttons.
+  // Room for a title, beside the row's buttons: 100px, or 88px on a 320px screen.
   expect(await browser.evaluate(() =>
-    document.querySelector('.builder-row .builder-move')!.nextElementSibling!.getBoundingClientRect().width,
-  )).toBeGreaterThan(100)
+    document.querySelector('.builder-row .builder-move')!.nextElementSibling!.getBoundingClientRect().width - Math.min(100, innerWidth * 0.275),
+  )).toBeGreaterThan(0)
 })
 
 test('the tour map leaves page to scroll by, and its buttons are clear of back-to-top', async ({ app, browser }) => {

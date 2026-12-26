@@ -6,12 +6,13 @@ import { usePathname } from 'next/navigation'
 import { CHAPTERS, getActiveId } from './spine'
 
 const TAB_IDS = ['home', 'search', 'songs', 'shows', 'stats']
+// Numbered by place in this bar, like MobileShell's tabs, not by chapter.
+const TAB_NUMS = ['I', 'II', 'III', 'IV', 'V']
 const TABS = CHAPTERS.filter(c => TAB_IDS.includes(c.id))
 const MORE = CHAPTERS.filter(c => !TAB_IDS.includes(c.id))
 
 /* Bottom navigation for touch screens that are too wide for MobileShell:
-   tablets, a spanned Surface Duo, phones in landscape. It replaces the spine
-   there. CSS alone decides which one shows (app/touch.css). */
+   tablets and an open iPhone Duo in landscape. It replaces the spine there. CSS alone decides which one shows (app/touch.css). */
 export function TouchNav() {
   const pathname = usePathname()
   const activeId = getActiveId(pathname)
@@ -54,8 +55,7 @@ export function TouchNav() {
                 aria-current={activeId === c.id ? 'page' : undefined}
                 onClick={() => setOpen(false)}
               >
-                <span className="num">{c.num}</span>
-                <span>{c.label}</span>
+                {c.label}
               </Link>
             ))}
             <Link
@@ -64,20 +64,19 @@ export function TouchNav() {
               aria-current={activeId === 'support' ? 'page' : undefined}
               onClick={() => setOpen(false)}
             >
-              <span className="num">XII</span>
-              <span>Support &amp; feedback</span>
+              Support &amp; feedback
             </Link>
           </div>
         )}
         <div className="touch-tabs">
-          {TABS.map(c => (
+          {TABS.map((c, i) => (
             <Link
               key={c.id}
               href={c.href}
               className={`mv-tab${activeId === c.id ? ' active' : ''}`}
               aria-current={activeId === c.id ? 'page' : undefined}
             >
-              <span className="num">{c.num}</span>
+              <span className="num">{TAB_NUMS[i]}</span>
               <span className="lab">{c.label}</span>
             </Link>
           ))}

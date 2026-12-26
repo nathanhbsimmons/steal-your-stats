@@ -4,15 +4,15 @@
    Show/hide via media queries below.
    ============================================================ */
 
-/* Hide desktop chrome on mobile, hide mobile chrome on desktop */
-@media (max-width: 767px) {
+/* Hide desktop chrome on mobile, hide mobile chrome on desktop.
+   The second half of the query is a phone held sideways; see lib/phone-layout.ts. */
+.mv, .mv-page-head { display: none; }
+@media (max-width: 767px), (max-width: 1100px) and (max-height: 500px) and (pointer: coarse) {
+  .mv { display: block; }
   .vault-page:not(.phone-page) { display: none !important; }
   body:not(:has(.phone-page))::before, body:not(:has(.phone-page))::after { display: none; }
   /* Its <audio> plays on, but the bar must not show or take focus behind the dock. */
   .vault-player, .vault-queue { visibility: hidden; }
-}
-@media (min-width: 768px) {
-  .mv, .mv-page-head { display: none !important; }
 }
 
 /* ---------------------------------------- SHELL */
@@ -863,8 +863,10 @@ button.mv-track-main { cursor: pointer; }
 .mfx-pill:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
 .mfx-foot {
   display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center;
-  padding: 10px 16px 14px; border-top: 1px solid var(--ink); background: var(--paper-2);
+  padding: 10px 16px calc(14px + var(--safe-b)); border-top: 1px solid var(--ink); background: var(--paper-2);
 }
+/* the tabs would cover the sheet's buttons */
+.mv:has(.mfx-sheet) .mv-dock { display: none; }
 .mfx-foot .reset { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; background: none; border: 1px solid var(--rule); padding: 11px 12px; cursor: pointer; color: var(--ink-2); }
 .mfx-foot .apply {
   font-family: var(--serif-display); font-size: 18px; background: var(--rust); color: var(--paper);
@@ -1335,6 +1337,10 @@ button.mv-track-main { cursor: pointer; }
 .mv-preplay {
   padding: 32px 18px 12px;
   text-align: center;
+}
+/* iPhone SE and a closed iPhone Duo */
+@media (max-height: 600px) {
+  .mv-preplay { padding-top: 12px; }
 }
 .mv-preplay-actions {
   display: flex;
@@ -2203,7 +2209,7 @@ button.mv-track-main { cursor: pointer; }
 .mv.over-page > * { pointer-events: auto; }
 .mv.over-page > .mv-scroll { display: none; }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1100px) and (max-height: 500px) and (pointer: coarse) {
   .phone-only { display: block !important; }
 
   /* ---- shell ---- */
@@ -2286,7 +2292,7 @@ button.mv-track-main { cursor: pointer; }
   .phone-page .tour-map-box { height: clamp(340px, 62dvh, 620px); scroll-margin: 44px 0 calc(var(--mv-chrome-h) + var(--safe-b) + 8px); }
   /* Sideways phone: dragging on the map moves the map, so leave page around it to scroll by. */
   @media (max-height: 480px) {
-    .phone-page .tour-map-box { height: max(200px, 60dvh); }
+    .phone-page .tour-map-box { height: clamp(130px, 100dvh - 130px, 60dvh); scroll-margin-top: 34px; }
     .phone-page .tour-pop { max-height: calc(100% - 16px); }
     /* The year and the view share one line; playback moves clear of back-to-top. */
     .phone-page .tour-overlay.left .tour-panel { flex-wrap: nowrap; }

@@ -2,20 +2,24 @@ import { test, expect, type Page } from '@playwright/test'
 import { mockArchiveShow, mockArchiveTracks, mockSongFacts, mockVersions, silentAudio } from './mock-data'
 
 /* Issues 8 to 11: layout on touch screens. Emulation has no on-screen keyboard,
-   so the keyboard tests shrink the viewport the way Android does. iPhone Duo sizes
+   so the keyboard tests shrink only the visual viewport, as phones do. iPhone Duo sizes
    are Safari's, from https://webkit.org/blog/18486/webkit-features-for-safari-27-1/ */
 
 const WIDE = {
   'iPad Mini portrait': { width: 768, height: 1024 },
   'iPad Mini landscape': { width: 1024, height: 768 },
   'iPhone Duo open, landscape': { width: 951, height: 585 },
-  'phone landscape': { width: 844, height: 390 },
 }
 const NARROW = {
   'iPhone Duo open, portrait': { width: 669, height: 867 },
   'iPhone Duo closed, portrait': { width: 382, height: 580 },
   'iPhone Duo closed, landscape': { width: 594, height: 368 },
   'phone portrait': { width: 390, height: 844 },
+  // iPhone Pro Max sizes with the browser's bars taken off, measured from screenshots
+  'phone landscape, Safari': { width: 956, height: 376 },
+  'phone landscape, Brave': { width: 832, height: 351 },
+  'phone landscape, Chrome': { width: 832, height: 316 },
+  'small phone landscape, Chrome': { width: 667, height: 251 },
 }
 
 async function box(page: Page, selector: string) {
@@ -31,6 +35,13 @@ async function waitForReact(page: Page) {
     return !!tab && Object.keys(tab).some(key => key.startsWith('__reactProps'))
   })
   await page.waitForTimeout(500)
+}
+
+async function setKeyboard(page: Page, height: number) {
+  await page.evaluate(keyboard => {
+    Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => innerHeight - keyboard })
+    visualViewport!.dispatchEvent(new Event('resize'))
+  }, height)
 }
 
 test.use({ hasTouch: true, isMobile: true })
@@ -100,7 +111,7 @@ for (const [name, viewport] of Object.entries({ ...WIDE, ...NARROW })) {
 
     test('does not take focus on load, and the bars step aside for the keyboard', async ({ page }) => {
       await page.goto('/search')
-      const wide = viewport.width >= 768
+      const wide = name in WIDE
       const input = page.locator(wide ? '.vault-main input[type=search]' : '.mv .fx-search input')
       const bar = page.locator(wide ? '.touch-nav' : '.mv-dock')
       await expect(bar).toBeVisible()
@@ -108,12 +119,15 @@ for (const [name, viewport] of Object.entries({ ...WIDE, ...NARROW })) {
       await expect(input).not.toBeFocused()
 
       await input.tap()
-      await page.setViewportSize({ width: viewport.width, height: Math.round(viewport.height * 0.55) })
+      const keyboard = Math.max(160, Math.round(viewport.height * 0.45))
+      await setKeyboard(page, keyboard)
       await expect(bar).toBeHidden()
       if (wide) await expect(page.locator('.vault-player')).toBeHidden()
-      await expect(input).toBeInViewport()
+      const field = (await input.boundingBox())!
+      expect(field.y).toBeGreaterThanOrEqual(0)
+      expect(field.y + field.height).toBeLessThanOrEqual(viewport.height - keyboard)
 
-      await page.setViewportSize(viewport)
+      await setKeyboard(page, 0)
       await expect(bar).toBeVisible()
     })
   })

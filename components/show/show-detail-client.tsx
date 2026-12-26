@@ -6,6 +6,7 @@ import { usePlayer } from '@/lib/contexts/player-context'
 import { TimelineStrip } from '@/components/ui/timeline-strip'
 import { formatArchiveTrackName } from '@/lib/hooks/use-audio-player'
 import { formatDuration, slugifyVenue } from '@/lib/utils'
+import { isPhoneLayout } from '@/lib/phone-layout'
 import { getEraForYear } from '@/lib/eras'
 import { toRoman } from '@/lib/roman'
 import { matchArchiveTracksToSetlist, formatBonusTrackTitle, deriveBonusSectionLabel } from '@/lib/archive-track-match'
@@ -72,11 +73,11 @@ export function ShowDetailClient({ date, initialShow, officialReleases = [], adj
   }, [archiveMatch])
 
   // Background fetch: resolve archive.org item + load tracks for display and comparison.
-  // Runs after mount; does not block the UI. Skipped below the 767px breakpoint
+  // Runs after mount; does not block the UI. Skipped in the phone layout,
   // where this route is CSS-hidden behind MobileShell, which does its own
   // equivalent fetch — avoids firing the same archive.org round trip twice.
   useEffect(() => {
-    if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches) {
+    if (isPhoneLayout()) {
       setArchiveLoaded(true)
       return
     }
