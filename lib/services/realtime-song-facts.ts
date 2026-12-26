@@ -167,8 +167,11 @@ export class RealtimeSongFactsService {
           this.buildPromise = null
           throw err
         })
+        // Held here because a refresh that has settled clears buildPromise, which
+        // can be before after() runs its callback. The failure is logged above.
+        const settled = this.buildPromise.catch(() => {})
         try {
-          after(() => this.buildPromise!.catch(() => {}))
+          after(() => settled)
         } catch {
           // Not inside a Next.js request scope (e.g. a script or test calling
           // this service directly) — fall back to best-effort fire-and-forget.
