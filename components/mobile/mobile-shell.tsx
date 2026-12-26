@@ -1268,9 +1268,9 @@ function StatsScreen() {
             </div>
           )}
         </div>
-        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
           <MobileDonut positions={positionData} songLabel={positionSong} />
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 8 }}>
+          <div style={{ flex: '1 1 110px', display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 8 }}>
             {positionData.map((p, i) => (
               <div key={p.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ width: 12, height: 12, flexShrink: 0, background: POSITION_COLORS[i] }} />

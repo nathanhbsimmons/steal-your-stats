@@ -1363,6 +1363,10 @@ button.mv-track-main { cursor: pointer; }
   padding: 32px 18px 12px;
   text-align: center;
 }
+/* iPhone SE and a closed iPhone Duo */
+@media (max-height: 600px) {
+  .mv-preplay { padding-top: 12px; }
+}
 .mv-preplay-actions {
   display: flex;
   gap: 10px;
