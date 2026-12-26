@@ -111,7 +111,10 @@ export function ErasBoard({ showsPerYear }: { showsPerYear: YearCount[] }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const focus = params.get('focus')
-    if (focus && ERA_DEFS.some(e => e.id === focus)) setFocusId(focus)
+    if (focus && ERA_DEFS.some(e => e.id === focus)) {
+      setFocusId(focus)
+      showCard(focus)
+    }
   }, [])
 
   const eras = ERA_DEFS.map(e => ({
@@ -122,6 +125,12 @@ export function ErasBoard({ showsPerYear }: { showsPerYear: YearCount[] }) {
 
   const totalSpan = 1995 - 1965 + 1
   const focus = eras.find(e => e.id === focusId) ?? eras[1]
+
+  /** Scrolls only when the highlighted card is off screen or behind the player. */
+  function showCard(id: string) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    tabRefs.current[`card:${id}`]?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
+  }
 
   function selectTab(id: string, kind: TabKind) {
     setFocusId(id)
@@ -180,7 +189,7 @@ export function ErasBoard({ showsPerYear }: { showsPerYear: YearCount[] }) {
                 tabIndex={selected && activeKind === 'segment' ? 0 : -1}
                 className={`seg ${e.segClass}`}
                 style={{ flexBasis: `${(e.span / totalSpan) * 100}%` }}
-                onClick={() => selectTab(e.id, 'segment')}
+                onClick={() => { selectTab(e.id, 'segment'); showCard(e.id) }}
                 onKeyDown={ev => handleTabKeyDown(ev, e.id, 'segment')}
               />
             )
@@ -199,7 +208,7 @@ export function ErasBoard({ showsPerYear }: { showsPerYear: YearCount[] }) {
                 tabIndex={selected && activeKind === 'card' ? 0 : -1}
                 className="era-card"
                 style={selected ? { background: 'var(--hi)', borderBottom: '3px solid var(--rust)' } : {}}
-                onClick={() => selectTab(e.id, 'card')}
+                onClick={() => { selectTab(e.id, 'card'); showCard(e.id) }}
                 onKeyDown={ev => handleTabKeyDown(ev, e.id, 'card')}
               >
                 <div className="tag">{e.tag}</div>

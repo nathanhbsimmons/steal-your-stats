@@ -160,12 +160,11 @@ function MobileDock({ activeTabId, onTabClick, onOpenDeck, showNowPlaying }: Mob
   return (
     <div className="mv-dock">
       {nowPlaying && currentTrack && (
-        <div className={`mv-mini${!isPlaying ? ' paused' : ''}`}>
+        <div className="mv-mini">
           {/* Announce only the track change, not the controls around it. */}
           <span className="sr-only" role="status" aria-live="polite">
             Now playing: {currentTrack.name}{dateStr ? `, ${dateStr}` : ''}
           </span>
-          <div className="stamp" aria-hidden="true" />
           <button className="mv-mini-open" onClick={onOpenDeck} aria-label={`Open player — ${currentTrack.name}`}>
             <div className="meta">
               <div className="title-row">
@@ -211,11 +210,24 @@ function MobileDock({ activeTabId, onTabClick, onOpenDeck, showNowPlaying }: Mob
 
 /* ---------------------------------------------------------- chapter strip */
 
+/* What an index page's own heading says, cut to fit the strip: on a phone the
+   strip is the heading. Its keys are the CHAPTERS ids. */
+const PHONE_SUBTITLES: Record<string, string> = {
+  recent: 'PLAY LOG',
+  members: 'LINEUP',
+  venues: 'BY SHOWS',
+  'tour-map': 'BY YEAR',
+  eras: 'FIVE LIVES',
+  export: 'BUILD A SET',
+}
+
 function phonePageLabel(pathname: string): string {
-  if (pathname.startsWith('/member/')) return 'BAND MEMBERS › DETAIL'
+  if (pathname.startsWith('/member/')) return 'MEMBERS › BIO'
   const chapter = CHAPTERS.find(c => c.href !== '/' && (pathname === c.href || pathname.startsWith(`${c.href}/`)))
   if (!chapter) return 'THE VAULT'
-  return pathname === chapter.href ? chapter.label : `${chapter.label} › DETAIL`
+  if (pathname !== chapter.href) return `${chapter.label} › DETAIL`
+  const subtitle = PHONE_SUBTITLES[chapter.id]
+  return subtitle ? `${chapter.label} · ${subtitle}` : chapter.label
 }
 
 function chapterMeta(tabId: MobileTabId, pathname: string): { left: React.ReactNode } {

@@ -33,7 +33,7 @@ test.describe('Recent play log page — empty state', () => {
   test('renders page heading', async ({ app, browser, screen }) => {
     await mockAllApis(browser)
     await app.open('/recent')
-    await expect(screen.getByText(/play log/i)).toBeVisible({ timeout: 8_000 })
+    await expect(screen.getByRole('heading', { name: /play log/i })).toBeVisible({ timeout: 8_000 })
   })
 
   test('lede shows 0 tracks when empty', async ({ app, browser, screen }) => {
