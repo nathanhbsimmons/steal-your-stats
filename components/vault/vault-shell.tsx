@@ -11,6 +11,7 @@ import { TopBand } from './top-band'
 import { Colophon } from './colophon'
 import { VaultPlayer } from './vault-player'
 import { useKeyboardInset } from '@/lib/hooks/use-keyboard-inset'
+import { useSideStrips } from '@/lib/hooks/use-side-strips'
 import { MobileShell } from '@/components/mobile/mobile-shell'
 
 const WIDE_ROUTES = new Set([
@@ -63,6 +64,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
 export function VaultShell({ children }: { children: React.ReactNode }) {
   useKeyboardInset()
+  useSideStrips()
   return (
     <PlayerProvider>
       <ShellInner>{children}</ShellInner>

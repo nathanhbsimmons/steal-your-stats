@@ -571,6 +571,8 @@ button.mv-track-main { cursor: pointer; }
   cursor: pointer;
   display: block;
 }
+/* Only in the sideways bar, where it keeps the tabs in place; see app/touch.css. */
+.mv-mini.mv-mini-empty { display: none; }
 .mv-mini .meta { min-width: 0; }
 .mv-mini .title-row {
   display: flex;
@@ -1304,6 +1306,8 @@ button.mv-track-main { cursor: pointer; }
   font-size: 11px;
   color: var(--ink-2);
 }
+
+.mv-stats > section:last-child .mv-era-block { padding-bottom: 0; }
 
 /* show-detail page on mobile */
 .mv-show-hero {
@@ -2427,4 +2431,22 @@ button.mv-track-main { cursor: pointer; }
   .phone-page .builder-row > [aria-hidden="true"] { display: none; } /* no drag by touch */
   .phone-page .builder-move { flex-direction: row !important; }
   .phone-page .builder-move button { min-width: 30px; font-size: 13px !important; }
+}
+
+/* ============================================================
+   STRIPS BESIDE A SIDEWAYS PAGE
+   Brave fills them with the page's background color; see
+   lib/hooks/use-side-strips.ts. Bars, rules and the paper texture
+   fade into that color instead of stopping at a hard edge. The
+   18px are the page's side padding, so no text is under the fade.
+   ============================================================ */
+:root[data-side-strips]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  background: linear-gradient(to right,
+    var(--paper), rgb(241 230 207 / 0) 18px,
+    rgb(241 230 207 / 0) calc(100% - 18px), var(--paper));
 }

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { MobileMore } from '@/components/mobile/mobile-more'
 import { CHAPTERS } from '@/components/vault/spine'
-import { isPhoneLayout } from '@/lib/phone-layout'
+import { ONE_BAR, isPhoneLayout } from '@/lib/phone-layout'
 import { hasMobileScreen } from '@/lib/mobile-routes'
 import { PAYPAL_ME_URL } from '@/lib/site-config'
 import { FeedbackForm } from '@/components/support/feedback-form'
@@ -140,10 +140,15 @@ interface MobileDockProps {
   onTabClick: (id: MobileTabId) => void
   onOpenDeck: () => void
   showNowPlaying: boolean
+  /** The deck as a panel above the player, on a phone held sideways. */
+  panel: { open: boolean; onClose: () => void } | null
 }
 
-function MobileDock({ activeTabId, onTabClick, onOpenDeck, showNowPlaying }: MobileDockProps) {
-  const { currentTrack, isPlaying, play, pause, next } = usePlayer()
+function MobileDock({ activeTabId, onTabClick, onOpenDeck, showNowPlaying, panel }: MobileDockProps) {
+  const { currentTrack, isPlaying, queueResolving, play, pause, next } = usePlayer()
+  const dockRef = useRef<HTMLDivElement>(null)
+  const panelOpen = !!panel?.open
+  const closePanel = panel?.onClose
   const tabs: Array<{ id: MobileTabId; num: string; label: string }> = [
     { id: 'home',   num: 'I',   label: 'Home'   },
     { id: 'deck',   num: 'II',  label: 'Deck'   },
@@ -157,15 +162,45 @@ function MobileDock({ activeTabId, onTabClick, onOpenDeck, showNowPlaying }: Mob
   const venueStr = currentTrack ? [currentTrack.venue, currentTrack.city].filter(Boolean).join(' · ').toUpperCase() : ''
   const releases = currentTrack?.showDate ? getOfficialReleasesForDate(currentTrack.showDate) : []
 
+  useEffect(() => {
+    if (!panelOpen || !closePanel) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      closePanel()
+      dockRef.current?.querySelector<HTMLElement>('.mv-mini-open')?.focus()
+    }
+    // The player and the Deck tab have their own say on what a tap does.
+    const onPointer = (e: PointerEvent) => {
+      if (!(e.target as Element).closest?.('.mv-deck-pop, .mv-mini, .mv-tab-deck')) closePanel()
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [panelOpen, closePanel])
+
   return (
-    <div className="mv-dock">
+    <div className="mv-dock" ref={dockRef}>
+      {panelOpen && closePanel && (
+        <section className="mv-deck-pop" aria-label="Deck">
+          <DeckScreen onClose={closePanel} onGoToShow={closePanel} />
+        </section>
+      )}
+      {!nowPlaying && (
+        // Holds the player's place in the sideways bar, so the tabs never move.
+        <button className="mv-mini mv-mini-empty mv-mini-open" onClick={onOpenDeck} aria-expanded={panelOpen}>
+          {queueResolving ? 'Finding tracks…' : 'Nothing playing'}
+        </button>
+      )}
       {nowPlaying && currentTrack && (
         <div className="mv-mini">
           {/* Announce only the track change, not the controls around it. */}
           <span className="sr-only" role="status" aria-live="polite">
             Now playing: {currentTrack.name}{dateStr ? `, ${dateStr}` : ''}
           </span>
-          <button className="mv-mini-open" onClick={onOpenDeck} aria-label={`Open player — ${currentTrack.name}`}>
+          <button className="mv-mini-open" onClick={onOpenDeck} aria-label={`${panelOpen ? 'Close' : 'Open'} player — ${currentTrack.name}`} aria-expanded={panel ? panelOpen : undefined}>
             <div className="meta">
               <div className="title-row">
                 <div className="title">{currentTrack.name}</div>
@@ -193,9 +228,10 @@ function MobileDock({ activeTabId, onTabClick, onOpenDeck, showNowPlaying }: Mob
           return (
             <button
               key={tab.id}
-              className={`mv-tab${activeTabId === tab.id ? ' active' : ''}${isDeckPlaying ? ' deck-playing' : ''}`}
+              className={`mv-tab mv-tab-${tab.id}${activeTabId === tab.id ? ' active' : ''}${isDeckPlaying ? ' deck-playing' : ''}`}
               onClick={() => onTabClick(tab.id)}
               aria-current={activeTabId === tab.id ? 'page' : undefined}
+              aria-expanded={panel && tab.id === 'deck' ? panelOpen : undefined}
             >
               <span className="num">{tab.num}</span>
               <span className="lab">{tab.label}</span>
@@ -429,7 +465,7 @@ function MobileNowPlaying({ queuePos, queueLength }: { queuePos: number; queueLe
 
 /* ============================================================ DECK SCREEN (player tab) */
 
-function DeckScreen({ onClose }: { onClose: () => void }) {
+function DeckScreen({ onClose, onGoToShow }: { onClose: () => void; onGoToShow?: () => void }) {
   const { currentTrack, queue, queueResolving, selectTrack, removeFromQueue, clearQueue } = usePlayer()
   const currentIdx = currentTrack ? queue.findIndex(t => t.id === currentTrack.id) : -1
   const multiShow = new Set(queue.map(t => t.showDate)).size > 1
@@ -441,7 +477,7 @@ function DeckScreen({ onClose }: { onClose: () => void }) {
           ← Close Deck
         </button>
         {currentTrack?.showDate && (
-          <Link href={`/show/${currentTrack.showDate}`} className="mv-go-to-show">
+          <Link href={`/show/${currentTrack.showDate}`} className="mv-go-to-show" onClick={onGoToShow}>
             Go to Show →
           </Link>
         )}
@@ -1188,7 +1224,8 @@ function StatsScreen() {
   const hoursArchived = summary?.hoursArchived
 
   return (
-    <>
+    <div className="mv-stats">
+      <div className="mv-stats-figs">
       <div className="mv-bigfig">
         <div className="num">{totalShows.toLocaleString()}</div>
         <div className="lab">
@@ -1218,9 +1255,10 @@ function StatsScreen() {
           <div className="foot">in 31 countries</div>
         </div>
       </div>
+      </div>
 
       {leaderboard.length > 0 && (
-        <>
+        <section className="mv-stats-songs">
           <div className="mv-sec">
             <span className="name">Most-played, all-time</span>
             <span className="more">›</span>
@@ -1240,10 +1278,11 @@ function StatsScreen() {
               </Link>
             ))}
           </div>
-        </>
+        </section>
       )}
 
       {/* Position breakdown */}
+      <section>
       <div className="mv-sec">
         <span className="name">Position breakdown</span>
         <span className="more">{positionLoading ? '…' : positionSong}</span>
@@ -1295,6 +1334,8 @@ function StatsScreen() {
         </div>
       </div>
 
+      </section>
+      <section>
       <div className="mv-sec">
         <span className="name">Era distribution</span>
         <span className="more">5 eras ›</span>
@@ -1316,8 +1357,8 @@ function StatsScreen() {
           </div>
         </div>
       </div>
-
-    </>
+      </section>
+    </div>
   )
 }
 
@@ -2035,6 +2076,17 @@ export function MobileShell() {
   // Tracks whether the player (deck) tab is active.
   // Both Home and Deck live at '/'; this distinguishes them.
   const [deckTabActive, setDeckTabActive] = useState(false)
+  // Sideways, the deck is a panel over whichever page is open instead.
+  const [oneBar, setOneBar] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(false)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia(ONE_BAR)
+    const update = () => setOneBar(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
   // Remember where the user was before opening the deck.
   const [prevPath, setPrevPath] = useState<string>('/')
 
@@ -2053,6 +2105,7 @@ export function MobileShell() {
   // When navigating away from '/', clear deck state
   useEffect(() => {
     if (pathname !== '/') setDeckTabActive(false)
+    setPanelOpen(false)
   }, [pathname])
 
   const isAtRoot    = pathname === '/'
@@ -2064,8 +2117,12 @@ export function MobileShell() {
   const isStats     = pathname === '/stats'
   const isSearch    = pathname.startsWith('/search')
 
+  // Turning the phone keeps the deck open: as a panel sideways, as its own screen upright.
+  const deckScreenOpen = isAtRoot && deckTabActive
+  const deckPanelOpen = oneBar && (panelOpen || deckScreenOpen)
+
   // Determine visible tab
-  const activeTabId: MobileTabId = isAtRoot && deckTabActive ? 'deck'
+  const activeTabId: MobileTabId = deckScreenOpen && !oneBar ? 'deck'
     : isAtRoot || isShowDetail ? 'home'
     : isSongs || isSongDetail ? 'songs'
     : isShows ? 'shows'
@@ -2075,15 +2132,29 @@ export function MobileShell() {
     : 'home'
 
   const navigateToDeck = useCallback(() => {
+    if (window.matchMedia?.(ONE_BAR).matches) { setPanelOpen(true); return }
     setPrevPath(pathname)
     if (pathname !== '/') router.push('/')
     setDeckTabActive(true)
   }, [pathname, router])
 
   const closeDeck = useCallback(() => {
+    setPanelOpen(false)
+    if (!deckScreenOpen) return
     setDeckTabActive(false)
     if (prevPath && prevPath !== '/') router.push(prevPath)
-  }, [prevPath, router])
+  }, [deckScreenOpen, prevPath, router])
+
+  const toggleDeckPanel = useCallback(() => {
+    if (deckPanelOpen) closeDeck()
+    else navigateToDeck()
+  }, [deckPanelOpen, closeDeck, navigateToDeck])
+
+  useEffect(() => {
+    if (oneBar || !panelOpen) return
+    setPanelOpen(false)
+    navigateToDeck()
+  }, [oneBar, panelOpen, navigateToDeck])
 
   const handleTabClick = useCallback((id: MobileTabId) => {
     switch (id) {
@@ -2092,7 +2163,7 @@ export function MobileShell() {
         setDeckTabActive(false)
         break
       case 'deck':
-        if (activeTabId === 'deck') { closeDeck(); return }
+        if (activeTabId === 'deck' || deckPanelOpen) { closeDeck(); return }
         navigateToDeck()
         break
       case 'shows':
@@ -2108,7 +2179,7 @@ export function MobileShell() {
         router.push('/search')
         break
     }
-  }, [pathname, router, navigateToDeck, closeDeck, activeTabId])
+  }, [pathname, router, navigateToDeck, closeDeck, activeTabId, deckPanelOpen])
 
   const songSlug  = isSongDetail ? decodeURIComponent(pathname.replace('/song/', '')) : undefined
   const showDate  = isShowDetail ? pathname.replace('/show/', '') : undefined
@@ -2164,8 +2235,9 @@ export function MobileShell() {
       <MobileDock
         activeTabId={activeTabId}
         onTabClick={handleTabClick}
-        onOpenDeck={navigateToDeck}
+        onOpenDeck={toggleDeckPanel}
         showNowPlaying={hasMini}
+        panel={oneBar ? { open: deckPanelOpen, onClose: closeDeck } : null}
       />
     </div>
   )

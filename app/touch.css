@@ -214,7 +214,7 @@
 
   /* the deck: a small reel beside the title */
   .mv-deck-topbar { padding-top: 0; padding-bottom: 0; }
-  .mv-deck-hero { position: relative; margin-top: -14px; padding-bottom: 6px; }
+  .mv-deck-hero { position: relative; margin-top: -14px; min-height: 86px; padding-bottom: 6px; }
   .mv-reel { position: absolute; left: 32px; bottom: 6px; margin: 0; zoom: 0.4; }
   .mv-now-title { font-size: 24px; margin: 0 0 2px; }
   .mv-now-title, .mv-now-sub { padding-left: 84px; padding-right: 18px; }
@@ -228,18 +228,28 @@
 
   .mv-dock {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    /* The same with nothing playing and with the deck open, so the tabs never move. */
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     padding: 0 var(--inset-r) var(--safe-b) var(--inset-l);
     background: var(--paper-3);
     border-top: 1px solid var(--rule);
   }
-  .has-mini .mv-dock { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   .mv-mini {
     height: var(--mv-tabbar-h);
     grid-template-columns: minmax(0, 1fr) auto auto;
     border-top: 0;
     border-bottom: 0;
     border-right: 1px solid var(--rule);
+  }
+  .mv-mini.mv-mini-empty {
+    display: block;
+    border-left: 0;
+    padding: 0 18px;
+    font-family: var(--serif-body);
+    font-size: 15px;
+    font-style: italic;
+    text-align: left;
+    color: var(--ink-3);
   }
   .mv-mini .stamp { display: none; }
   .mv-mini .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -248,24 +258,101 @@
   .mv-tabs-7 .mv-tab .lab { font-size: 14px; line-height: 1.2; }
   .mv-shows-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .mv-show-year-card { aspect-ratio: auto; height: 84px; }
-  .mv-more-list { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 var(--inset-r) 0 var(--inset-l); }
-  .mv-more-list a { min-height: 48px; border-right: 1px solid var(--rule-soft); }
-  .mv-more-list a:nth-child(3n) { border-right: 0; }
 
-  /* the deck's seek bar and buttons on one row */
-  .mv-now-title, .mv-now-sub { padding-left: 100px; padding-right: 100px; }
-  .mv-transport {
+  /* More: a short list above its tab, where the right thumb is */
+  .mv-more-list {
+    left: auto;
+    right: var(--inset-r);
+    width: 232px;
+    max-height: calc(100dvh - var(--mv-tabbar-h) - var(--safe-b));
+    grid-template-columns: minmax(0, 1fr);
+    border: 2px solid var(--ink);
+    border-bottom: 0;
+  }
+  .mv-more-list a { min-height: 44px; }
+  .mv-more-list a:nth-child(odd) { border-right: 0; }
+  .mv-more-list a:last-child { border-bottom: 0; }
+  @media (max-height: 312px) {
+    .mv-more-list { width: 330px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+
+  /* The deck: opens straight up from the player, exactly as wide, over the page.
+     The grid cell is what left, right and bottom refer to. */
+  .mv-deck-pop {
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    max-height: calc(100dvh - var(--mv-tabbar-h) - var(--safe-b));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-bottom: 0;
+    transform-origin: bottom;
+  }
+  .mv-mini, .mv-tabs { grid-row: 1; }
+  .mv-mini { grid-column: 1; }
+  .mv-tabs { grid-column: 2; }
+  .mv-deck-pop .mv-deck-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 36px;
+    padding: 0 16px;
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--rule);
+  }
+  .mv-deck-pop :is(.mv-deck-close, .mv-go-to-show) { margin: 0; min-height: 36px; }
+  .mv-deck-pop .mv-deck-hero { display: none; } /* the player below names the song */
+  .mv-deck-pop .mv-transport { padding: 8px 16px 6px; }
+  .mv-deck-pop .mv-progress { margin-bottom: 0; }
+  .mv-deck-pop .mv-ctrls { grid-template-columns: 1fr 1fr 48px 1fr 1fr; gap: 2px; }
+  .mv-deck-pop .mv-iconbtn.play { width: 48px; height: 48px; }
+  .mv-deck-pop .mv-player-queue { margin-top: 0; border-top: 0; padding-bottom: 0 !important; }
+  .mv-deck-pop .mv-queue-head { padding: 8px 16px 4px; }
+  .mv-deck-pop .mv-qrow { margin: 0 16px; }
+  .mv-deck-pop .mv-qgroup { margin: 6px 16px 0; }
+  .mv-deck-pop .mv-queue-foot { padding: 10px 16px; }
+  .mv-deck-pop .mv-deck-empty { min-height: 0; padding: 24px 16px; }
+  /* Flush with the screen's edge there, where the fade would hide the line anyway. */
+  :root[data-side-strips] .mv-deck-pop { border-left: 0; }
+  :root[data-side-strips] .mv-more-list { border-right: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .mv-deck-pop { animation: mv-deck-up 0.18s ease-out; }
+  }
+
+  /* Stats: the figures in one row, then the songs beside the two charts */
+  .mv-stats {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 18px;
-    align-items: center;
-    padding-top: 4px;
-    padding-bottom: 4px;
+    grid-template-rows: auto auto 1fr;
   }
-  .mv-progress { margin-bottom: 0; }
-  .mv-ctrls { order: -1; grid-template-columns: 1fr 1fr 52px 1fr 1fr; }
-  .mv-iconbtn.play { width: 52px; height: 52px; }
+  .mv-stats-figs {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    border-bottom: 3px double var(--ink);
+  }
+  .mv-stats .mv-bigfig { border: 0; border-right: 1px solid var(--rule-soft); padding: 8px 10px 8px 18px; text-align: left; }
+  .mv-stats .mv-bigfig .num { font-size: 44px; }
+  .mv-stats .mv-bigfig .lab { font-size: 13px; line-height: 1.2; }
+  .mv-stats .mv-bigfig .lab strong { padding: 0; letter-spacing: 0; }
+  .mv-stats .mv-kpi-quad { grid-template-columns: repeat(4, minmax(0, 1fr)); border: 0; }
+  .mv-stats .mv-kpi-quad .cell { padding: 10px 10px 8px 12px; border-bottom: 0; border-right: 1px solid var(--rule-soft); }
+  .mv-stats .mv-kpi-quad .cell:last-child { border-right: 0; }
+  .mv-stats .mv-kpi-quad .cell .lab { letter-spacing: 0.06em; white-space: nowrap; }
+  .mv-stats .mv-sec { margin-top: 0; padding-top: 8px; border-top: 0; }
+  .mv-stats-songs { grid-row: 2 / 4; border-right: 1px solid var(--rule); }
+  .mv-stats > section:last-child { border-top: 3px solid var(--ink); }
+  .mv-stats .mv-ledger { padding-bottom: 0; }
+  .mv-stats .mv-ledger .row { padding: 6px 0; }
+  .mv-stats .mv-pos-block { padding: 4px 18px 12px; }
+  .mv-stats .mv-pos-block svg[width="180"] { width: 132px; height: 132px; }
+  .mv-stats .mv-era-block { padding-top: 6px; border-top: 0; }
 }
+@keyframes mv-deck-up { from { transform: scaleY(0.6); opacity: 0; } }
 
 /* ---------------------------------------- ON-SCREEN KEYBOARD OPEN
    Set by lib/hooks/use-keyboard-inset.ts. The pinned bars step aside so what
