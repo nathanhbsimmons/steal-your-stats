@@ -28,7 +28,7 @@ async function expectRedOffset(browser: Browser, selector: string) {
     const { left, right, top } = el.getBoundingClientRect()
     return { shadow: getComputedStyle(el).boxShadow, left, right, top, width: innerWidth }
   }, selector)
-  expect(shadow).toMatch(left < width - right ? /^rgb\(168, 57, 31\) 4px 4px 0px/ : /^rgb\(168, 57, 31\) -4px 4px 0px/)
+  expect(shadow).toMatch(left < width - right ? /^rgb\(168, 57, 31\) 2px 2px 0px/ : /^rgb\(168, 57, 31\) -2px 2px 0px/)
   expect(top).toBeGreaterThan(0)
 }
 

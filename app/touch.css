@@ -271,8 +271,8 @@
   }
   /* Both stand out from the page as the desktop pop-overs do, with a red offset, but a
      smaller one. It falls toward the middle of the screen, and never over the bar. */
-  .mv-deck-pop { box-shadow: 4px 4px 0 var(--rust), 0 0 20px 2px rgba(26, 20, 12, 0.28); }
-  .mv-more-list { box-shadow: -4px 4px 0 var(--rust), 0 0 20px 2px rgba(26, 20, 12, 0.28); }
+  .mv-deck-pop { box-shadow: 2px 2px 0 var(--rust), 0 0 20px 2px rgba(26, 20, 12, 0.28); }
+  .mv-more-list { box-shadow: -2px 2px 0 var(--rust), 0 0 20px 2px rgba(26, 20, 12, 0.28); }
   .mv-deck-pop, .mv-more-list { clip-path: inset(-32px -32px 0); }
   .mv-more-list a { min-height: 44px; }
   .mv-more-list a:nth-child(odd) { border-right: 0; }
