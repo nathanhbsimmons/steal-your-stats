@@ -21,6 +21,17 @@ async function waitForReact(browser: Browser) {
   }), { timeout: 15_000 }).toBe(true)
 }
 
+/** The offset that sets a pop-over apart from the page, on the side where the page shows. */
+async function expectRedOffset(browser: Browser, selector: string) {
+  const { shadow, left, right, width, top } = await browser.evaluate(sel => {
+    const el = document.querySelector(sel as string)!
+    const { left, right, top } = el.getBoundingClientRect()
+    return { shadow: getComputedStyle(el).boxShadow, left, right, top, width: innerWidth }
+  }, selector)
+  expect(shadow).toMatch(left < width - right ? /^rgb\(168, 57, 31\) 4px 4px 0px/ : /^rgb\(168, 57, 31\) -4px 4px 0px/)
+  expect(top).toBeGreaterThan(0)
+}
+
 async function expectOnScreen(browser: Browser, control: Locator) {
   await expect(control).toBeVisible()
   const { width, height } = await viewport(browser)
@@ -201,6 +212,8 @@ test.describe('Room for the page', () => {
     await expectOnScreen(browser, browser.locator('.mv-deck-pop .mv-bar-input'))
     await expect(browser).toHaveURL('/song/Dark%20Star')
 
+    await expectRedOffset(browser, '.mv-deck-pop')
+
     await browser.locator('.mv-mini .mv-mini-open').tap()
     await expect(deck).toHaveCount(0)
     await browser.locator('.mv-tab-deck').tap()
@@ -216,6 +229,7 @@ test.describe('Room for the page', () => {
     await waitForReact(browser)
     if (!await hasOneBar(browser)) return
     await browser.locator('.mv-more .mv-tab').tap()
+    await expectRedOffset(browser, '.mv-more-list')
     const list = (await browser.locator('.mv-more-list').boundingBox())!
     const tab = (await browser.locator('.mv-more .mv-tab').boundingBox())!
     expect(list.x).toBeGreaterThan((await viewport(browser)).width / 2 - 1)
