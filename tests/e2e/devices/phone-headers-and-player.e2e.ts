@@ -23,8 +23,8 @@ async function playSomething(app: { open(path: string): Promise<unknown> }, brow
   await browser.locator(phone ? '.mv-version .mv-vbtn' : '.vault-main .tbl-play').first().tap()
   await expect.poll(() => browser.evaluate(() =>
     localStorage.getItem('steal-your-stats-audio-current-track') ?? '')).toContain('Dark Star')
-  // On a phone this also goes to the deck, which would interrupt the next page if it came late.
-  if (phone) await expect(browser).toHaveURL('/')
+  // On an upright phone this also goes to the deck, which would interrupt the next page if it came late.
+  if (phone && await browser.locator('.mv-deck-pop').count() === 0) await expect(browser).toHaveURL('/')
 }
 
 const indexPages = [

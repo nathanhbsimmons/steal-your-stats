@@ -8,3 +8,9 @@ export const PHONE_LAYOUT = '(max-width: 767px), (max-width: 1100px) and (max-he
 
 export const isPhoneLayout = () =>
   typeof window.matchMedia === 'function' && window.matchMedia(PHONE_LAYOUT).matches
+
+/**
+ * A phone held sideways, wide enough for one bar with the player beside the tabs. The deck
+ * opens as a panel above the player there. app/touch.css repeats this query.
+ */
+export const ONE_BAR = '(min-width: 540px) and (max-width: 1100px) and (max-height: 500px) and (pointer: coarse)'

@@ -381,7 +381,9 @@ describe('MobileShell', () => {
       setPathname('/songs')
       setPlayer({ currentTrack: null })
       const { container } = render(<MobileShell />)
-      expect(container.querySelector('.mv-mini')).toBeNull()
+      // Only the placeholder of the sideways bar is there; CSS hides it on every other screen.
+      expect(container.querySelector('.mv-mini:not(.mv-mini-empty)')).toBeNull()
+      expect(container.querySelector('.mv-mini-empty')?.textContent).toBe('Nothing playing')
       expect(container.querySelector('.mv-tabs')).toBeTruthy()
     })
 

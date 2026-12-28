@@ -2,7 +2,7 @@ import { expect, type Locator } from 'e2e'
 import type { Browser } from '@e2e-dev/web'
 import { test, mockAllApis, expectNoPageErrors } from '../support'
 import { mockSongsList } from '../mock-data'
-import { PHONE_LAYOUT } from '../../../lib/phone-layout'
+import { ONE_BAR, PHONE_LAYOUT } from '../../../lib/phone-layout'
 
 // Runs on every screen in e2e.devices.config.ts. A phone, also held sideways, gets
 // MobileShell (bottom tabs, the deck); wider screens get the desktop pages, also a tablet.
@@ -10,12 +10,26 @@ import { PHONE_LAYOUT } from '../../../lib/phone-layout'
 const viewport = (browser: Browser) => browser.evaluate(() => ({ width: innerWidth, height: innerHeight }))
 const isMobile = (browser: Browser) => browser.evaluate(query => matchMedia(query).matches, PHONE_LAYOUT)
 
+/** A phone held sideways, where the player sits beside the tabs and the deck opens above it. */
+const hasOneBar = (browser: Browser) => browser.evaluate(query => matchMedia(query).matches, ONE_BAR)
+
 /** MobileShell is in the page at every size, so one of its buttons shows when React runs. */
 async function waitForReact(browser: Browser) {
   await expect.poll(() => browser.evaluate(() => {
     const tab = document.querySelector('.mv-tab')
     return !!tab && Object.keys(tab).some(key => key.startsWith('__reactProps'))
   }), { timeout: 15_000 }).toBe(true)
+}
+
+/** The offset that sets a pop-over apart from the page, on the side where the page shows. */
+async function expectRedOffset(browser: Browser, selector: string) {
+  const { shadow, left, right, width, top } = await browser.evaluate(sel => {
+    const el = document.querySelector(sel as string)!
+    const { left, right, top } = el.getBoundingClientRect()
+    return { shadow: getComputedStyle(el).boxShadow, left, right, top, width: innerWidth }
+  }, selector)
+  expect(shadow).toMatch(left < width - right ? /^rgb\(168, 57, 31\) 2px 2px 0px/ : /^rgb\(168, 57, 31\) -2px 2px 0px/)
+  expect(top).toBeGreaterThan(0)
 }
 
 async function expectOnScreen(browser: Browser, control: Locator) {
@@ -100,8 +114,8 @@ test.describe('Room for the page', () => {
     const mobile = await isMobile(browser)
     await browser.locator(mobile ? '.mv-version .mv-vbtn' : '.vault-main .tbl-play').first().tap()
     await expect.poll(() => browser.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(0)
-    // On a phone playing opens the deck, at '/'. Leaving before it is there would race with it.
-    if (mobile) await expect(browser).toHaveURL('/')
+    // On an upright phone playing opens the deck, at '/'. Leaving before it is there would race with it.
+    if (mobile && !await hasOneBar(browser)) await expect(browser).toHaveURL('/')
     // The queue is saved a moment after it changes, and comes back on the next page.
     await expect.poll(() => browser.evaluate(() => localStorage.getItem('steal-your-stats-audio-queue'))).toContain('Dark Star')
     const shares: Record<string, number> = {}
@@ -152,7 +166,7 @@ test.describe('Room for the page', () => {
     const mobile = await isMobile(browser)
     await browser.locator(mobile ? '.mv-version .mv-vbtn' : '.vault-main .tbl-play').first().tap()
     if (mobile) {
-      await expect(browser).toHaveURL('/')
+      if (!await hasOneBar(browser)) await expect(browser).toHaveURL('/')
       await browser.locator('.mv-dock .mv-tab').filter({ hasText: 'Songs' }).tap()
     }
     const title = browser.locator(mobile ? '.mv-mini .title' : '.vault-player .now .title')
@@ -171,6 +185,99 @@ test.describe('Room for the page', () => {
       return labels.filter((label, i) => label.left < 0 || label.right > (labels[i + 1]?.left ?? innerWidth))
     })
     expect(overlaps).toEqual([])
+  })
+
+  test('sideways, the deck opens straight up from the player and the tabs stay put', async ({ app, browser }) => {
+    await app.open('/song/Dark%20Star')
+    await waitForReact(browser)
+    if (!await hasOneBar(browser)) return
+    const tabs = () => browser.evaluate(() =>
+      [...document.querySelectorAll('.mv-tab')].map(tab => Math.round(tab.getBoundingClientRect().left)))
+    const before = await tabs()
+    const deck = browser.locator('.mv-deck-pop')
+    const player = browser.locator('.mv-mini')
+
+    await browser.locator('.mv-version .mv-vbtn').first().tap()
+    await expect(browser.locator('.mv-mini .title')).toContainText('Dark Star')
+    await expect(deck).toBeVisible()
+    await expect(browser.locator('.mv-deck-pop .mv-qrow')).toHaveCount(1)
+    expect(await tabs()).toEqual(before)
+    // Measured once it has finished opening.
+    await expect.poll(async () => {
+      const [panel, bar] = [(await deck.boundingBox())!, (await player.boundingBox())!]
+      return Math.max(Math.abs(panel.x - bar.x), Math.abs(panel.width - bar.width), Math.abs(panel.y + panel.height - bar.y))
+    }).toBeLessThan(1.5)
+    await expectOnScreen(browser, browser.locator('.mv-deck-pop .mv-deck-close'))
+    await expectOnScreen(browser, browser.locator('.mv-deck-pop .mv-iconbtn.play'))
+    await expectOnScreen(browser, browser.locator('.mv-deck-pop .mv-bar-input'))
+    await expect(browser).toHaveURL('/song/Dark%20Star')
+
+    await expectRedOffset(browser, '.mv-deck-pop')
+
+    await browser.locator('.mv-mini .mv-mini-open').tap()
+    await expect(deck).toHaveCount(0)
+    await browser.locator('.mv-tab-deck').tap()
+    await expect(deck).toBeVisible()
+    // The page beside it is still there to use, and a tap on it puts the deck away.
+    await browser.locator('.mv-chapter .pg').tap()
+    await expect(deck).toHaveCount(0)
+    expect(await tabs()).toEqual(before)
+  })
+
+  test('sideways, More opens above its tab, on the right', async ({ app, browser }) => {
+    await app.open('/')
+    await waitForReact(browser)
+    if (!await hasOneBar(browser)) return
+    await browser.locator('.mv-more .mv-tab').tap()
+    await expectRedOffset(browser, '.mv-more-list')
+    const list = (await browser.locator('.mv-more-list').boundingBox())!
+    const tab = (await browser.locator('.mv-more .mv-tab').boundingBox())!
+    expect(list.x).toBeGreaterThan((await viewport(browser)).width / 2 - 1)
+    expect(Math.abs(list.x + list.width - tab.x - tab.width)).toBeLessThan(1.5)
+    for (const link of await browser.locator('.mv-more-list a').all()) {
+      await expectOnScreen(browser, link)
+      expect((await link.boundingBox())!.height).toBeGreaterThan(43.5)
+    }
+  })
+
+  test('sideways, Stats fills the width and starts every column above the bar', async ({ app, browser }) => {
+    await app.open('/stats')
+    await waitForReact(browser)
+    if (!await hasOneBar(browser)) return
+    await expect(browser.locator('.mv-stats-songs')).toBeVisible()
+    const { figures, columns, bar, right } = await browser.evaluate(() => {
+      const box = (el: Element) => { const { left, right, top } = el.getBoundingClientRect(); return { left, right, top } }
+      return {
+        figures: [...document.querySelectorAll('.mv-stats .mv-bigfig, .mv-stats .mv-kpi-quad .cell')].map(box),
+        columns: [...document.querySelectorAll('.mv-stats > section')].map(box),
+        bar: document.querySelector('.mv-dock')!.getBoundingClientRect().top,
+        right: document.querySelector('.mv-stats')!.getBoundingClientRect().right,
+      }
+    })
+    expect(new Set(figures.map(figure => Math.round(figure.top))).size).toBe(1)
+    expect(Math.abs(figures.at(-1)!.right - right)).toBeLessThan(1.5)
+    const [songs, positions, eras] = columns
+    expect(Math.abs(songs.top - positions.top)).toBeLessThan(1.5)
+    expect(songs.top).toBeLessThan(bar - 40)
+    expect(Math.abs(positions.left - songs.right)).toBeLessThan(1.5)
+    expect(Math.abs(positions.right - right)).toBeLessThan(1.5)
+    expect(Math.abs(eras.left - positions.left)).toBeLessThan(1.5)
+  })
+
+  test('the fade beside a sideways page meets its background and lets taps through', async ({ app, browser }) => {
+    await app.open('/')
+    await waitForReact(browser)
+    // Which browsers get it is checked in test/use-side-strips.test.ts.
+    const { fade, page, hit } = await browser.evaluate(() => {
+      document.documentElement.setAttribute('data-side-strips', '')
+      return {
+        fade: getComputedStyle(document.documentElement, '::after').backgroundImage,
+        page: getComputedStyle(document.body).backgroundColor,
+        hit: document.elementFromPoint(3, innerHeight / 2)?.tagName ?? '',
+      }
+    })
+    expect(fade.split(page).length - 1).toBe(2)
+    expect(hit).not.toBe('HTML')
   })
 
   test('the tabs are numbered in order', async ({ app, browser }) => {
@@ -231,10 +338,11 @@ test.describe('Playing music by touch', () => {
     // The same button turns into Play. The deck has a second one, over the tape reel.
     const button = (name: string) => browser.locator(`${mobile ? '.mv-iconbtn.play' : '.vault-player button'}[aria-label="${name}"]`)
     await expectOnScreen(browser, button('Pause'))
+    // Before the tap, which scrolls the deck to its button.
+    if (mobile) await expectOnScreen(browser, browser.locator('.mv-bar-input'))
     await expect.poll(() => browser.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(0)
     await button('Pause').tap()
     await expect(button('Play')).toBeVisible()
-    if (mobile) await expectOnScreen(browser, browser.locator('.mv-bar-input'))
     expect(await browser.evaluate(() => document.querySelector('audio')!.paused)).toBe(true)
   })
 
@@ -262,7 +370,7 @@ test.describe('Playing music by touch', () => {
       await expect(browser).toHaveURL('/stats')
       await expectOnScreen(browser, browser.locator('.mv-mini-open'))
       await browser.locator('.mv-mini-open').tap()
-      await expect(browser.locator('.mv-reel')).toBeVisible()
+      await expect(browser.locator('.mv-iconbtn.play')).toBeVisible()
     } else {
       await browser.locator('.vault-main .tbl-play').first().tap()
       await browser.locator('.vault-main .crumbs a').filter({ hasText: /songs/i }).tap()
